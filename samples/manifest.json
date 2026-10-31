@@ -1,0 +1,42 @@
+{
+  "seed": 42,
+  "count": 9,
+  "batches": [
+    {
+      "id": "pantry_intake_household",
+      "title": "Saturday pantry intake — 3 households",
+      "template": "pantry_intake",
+      "form_count": 3,
+      "story": "Three sample intake cards cover clean and harder handwriting. Each household’s counts, ZIP code, name, and signature stay internally consistent.",
+      "image_files": [
+        "pantry_intake_easy_0042_0000.png",
+        "pantry_intake_medium_0042_0003.png",
+        "pantry_intake_hard_0042_0006.png"
+      ]
+    },
+    {
+      "id": "event_signin_community",
+      "title": "Community event sign-in — 3 sheets",
+      "template": "event_signin",
+      "form_count": 3,
+      "story": "Three sign-in sheets show different event names and handwriting quality. Each sheet exports as one record with separate columns for four attendee rows.",
+      "image_files": [
+        "event_signin_easy_0042_0001.png",
+        "event_signin_medium_0042_0004.png",
+        "event_signin_hard_0042_0007.png"
+      ]
+    },
+    {
+      "id": "survey_8q_needs",
+      "title": "Household needs survey — 3 responses",
+      "template": "survey_8q",
+      "form_count": 3,
+      "story": "Three household surveys include constrained frequency, distance, and contact-consent answers alongside open responses.",
+      "image_files": [
+        "survey_8q_easy_0042_0002.png",
+        "survey_8q_medium_0042_0005.png",
+        "survey_8q_hard_0042_0008.png"
+      ]
+    }
+  ]
+}

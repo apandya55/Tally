@@ -1,0 +1,255 @@
+{
+  "form_id": "pantry_intake_hard_0042_0006",
+  "template": "pantry_intake",
+  "seed": 42,
+  "form_index": 6,
+  "difficulty": "hard",
+  "image_file": "pantry_intake_hard_0042_0006.png",
+  "image_size": [
+    850,
+    1100
+  ],
+  "bbox_space": "canonical_template_pixels_before_degradation",
+  "fields": [
+    {
+      "field_id": "pi_date",
+      "label": "Date",
+      "field_type": "date",
+      "bbox": [
+        467,
+        88,
+        323,
+        44
+      ],
+      "true_value": "4-16-24",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_firstname",
+      "label": "First Name",
+      "field_type": "name",
+      "bbox": [
+        42,
+        165,
+        340,
+        49
+      ],
+      "true_value": "Imara",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_lastname",
+      "label": "Last Name",
+      "field_type": "name",
+      "bbox": [
+        425,
+        165,
+        382,
+        49
+      ],
+      "true_value": "Altby",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_address",
+      "label": "Street Address",
+      "field_type": "address",
+      "bbox": [
+        42,
+        247,
+        765,
+        49
+      ],
+      "true_value": "3336 Pine Rd",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_city",
+      "label": "City",
+      "field_type": "city",
+      "bbox": [
+        42,
+        330,
+        425,
+        49
+      ],
+      "true_value": "Riverton",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_zip",
+      "label": "ZIP",
+      "field_type": "zip",
+      "bbox": [
+        510,
+        330,
+        212,
+        49
+      ],
+      "true_value": "08077",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_phone",
+      "label": "Phone",
+      "field_type": "phone",
+      "bbox": [
+        42,
+        412,
+        382,
+        49
+      ],
+      "true_value": "555-0106",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_hhsize",
+      "label": "# in Household",
+      "field_type": "integer",
+      "bbox": [
+        467,
+        412,
+        170,
+        49
+      ],
+      "true_value": "4",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_adults",
+      "label": "# Adults",
+      "field_type": "integer",
+      "bbox": [
+        42,
+        495,
+        170,
+        49
+      ],
+      "true_value": "4",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_children",
+      "label": "# Children",
+      "field_type": "integer",
+      "bbox": [
+        255,
+        495,
+        170,
+        49
+      ],
+      "true_value": "0",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_seniors",
+      "label": "# Seniors (65+)",
+      "field_type": "integer",
+      "bbox": [
+        467,
+        495,
+        170,
+        49
+      ],
+      "true_value": "0",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_gluten",
+      "label": "Gluten-free needed",
+      "field_type": "checkbox",
+      "bbox": [
+        42,
+        583,
+        170,
+        44
+      ],
+      "true_value": "unchecked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_vegetarian",
+      "label": "Vegetarian",
+      "field_type": "checkbox",
+      "bbox": [
+        255,
+        583,
+        170,
+        44
+      ],
+      "true_value": "unchecked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_diabetic",
+      "label": "Diabetic diet",
+      "field_type": "checkbox",
+      "bbox": [
+        467,
+        583,
+        170,
+        44
+      ],
+      "true_value": "unchecked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_notes",
+      "label": "Notes / Other Needs",
+      "field_type": "free_text",
+      "bbox": [
+        42,
+        671,
+        765,
+        88
+      ],
+      "true_value": "No pork",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "pi_signature",
+      "label": "Signature",
+      "field_type": "name",
+      "bbox": [
+        42,
+        803,
+        467,
+        55
+      ],
+      "true_value": "Imara Altby",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    }
+  ]
+}

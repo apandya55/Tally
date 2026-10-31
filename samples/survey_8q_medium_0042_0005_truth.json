@@ -1,0 +1,240 @@
+{
+  "form_id": "survey_8q_medium_0042_0005",
+  "template": "survey_8q",
+  "seed": 42,
+  "form_index": 5,
+  "difficulty": "medium",
+  "image_file": "survey_8q_medium_0042_0005.png",
+  "image_size": [
+    850,
+    1100
+  ],
+  "bbox_space": "canonical_template_pixels_before_degradation",
+  "fields": [
+    {
+      "field_id": "sv_date",
+      "label": "Date",
+      "field_type": "date",
+      "bbox": [
+        552,
+        66,
+        255,
+        44
+      ],
+      "true_value": "7/9/24",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_name",
+      "label": "Name (optional)",
+      "field_type": "name",
+      "bbox": [
+        42,
+        66,
+        467,
+        44
+      ],
+      "true_value": "Gunta Kalvo",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q1",
+      "label": "Q1: How often do you visit?",
+      "field_type": "frequency",
+      "bbox": [
+        42,
+        154,
+        765,
+        55
+      ],
+      "true_value": "First visit",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q2a",
+      "label": "Q2: Need: Diapers",
+      "field_type": "checkbox",
+      "bbox": [
+        42,
+        242,
+        170,
+        44
+      ],
+      "true_value": "checked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q2b",
+      "label": "Q2: Need: Baby food",
+      "field_type": "checkbox",
+      "bbox": [
+        238,
+        242,
+        170,
+        44
+      ],
+      "true_value": "checked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q2c",
+      "label": "Q2: Need: Personal care",
+      "field_type": "checkbox",
+      "bbox": [
+        433,
+        242,
+        170,
+        44
+      ],
+      "true_value": "unchecked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q2d",
+      "label": "Q2: Need: Cleaning supplies",
+      "field_type": "checkbox",
+      "bbox": [
+        629,
+        242,
+        170,
+        44
+      ],
+      "true_value": "checked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q3",
+      "label": "Q3: Distance traveled to pantry",
+      "field_type": "distance",
+      "bbox": [
+        42,
+        330,
+        765,
+        55
+      ],
+      "true_value": "3 mi",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q4",
+      "label": "Q4: # of months using pantry",
+      "field_type": "integer",
+      "bbox": [
+        42,
+        418,
+        340,
+        55
+      ],
+      "true_value": "5",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q5a",
+      "label": "Q5: Language: English",
+      "field_type": "checkbox",
+      "bbox": [
+        42,
+        506,
+        170,
+        44
+      ],
+      "true_value": "checked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q5b",
+      "label": "Q5: Language: Spanish",
+      "field_type": "checkbox",
+      "bbox": [
+        238,
+        506,
+        170,
+        44
+      ],
+      "true_value": "checked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q5c",
+      "label": "Q5: Language: Other",
+      "field_type": "checkbox",
+      "bbox": [
+        433,
+        506,
+        170,
+        44
+      ],
+      "true_value": "unchecked",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q6",
+      "label": "Q6: How did you hear about us?",
+      "field_type": "free_text",
+      "bbox": [
+        42,
+        594,
+        765,
+        55
+      ],
+      "true_value": "Community center",
+      "original_value": "Cornmunity center",
+      "is_blank": false,
+      "is_corrected": true
+    },
+    {
+      "field_id": "sv_q7",
+      "label": "Q7: Any suggestions?",
+      "field_type": "free_text",
+      "bbox": [
+        42,
+        682,
+        765,
+        88
+      ],
+      "true_value": "",
+      "original_value": "",
+      "is_blank": true,
+      "is_corrected": false
+    },
+    {
+      "field_id": "sv_q8",
+      "label": "Q8: OK to contact? (Y/N)",
+      "field_type": "yes_no",
+      "bbox": [
+        42,
+        814,
+        340,
+        44
+      ],
+      "true_value": "Y",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    }
+  ]
+}

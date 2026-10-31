@@ -1,0 +1,225 @@
+{
+  "form_id": "event_signin_easy_0042_0001",
+  "template": "event_signin",
+  "seed": 42,
+  "form_index": 1,
+  "difficulty": "easy",
+  "image_file": "event_signin_easy_0042_0001.png",
+  "image_size": [
+    850,
+    1100
+  ],
+  "bbox_space": "canonical_template_pixels_before_degradation",
+  "fields": [
+    {
+      "field_id": "es_event",
+      "label": "Event Name",
+      "field_type": "event_name",
+      "bbox": [
+        42,
+        88,
+        510,
+        44
+      ],
+      "true_value": "Winter Coat and Grocery Drive",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_date",
+      "label": "Date",
+      "field_type": "date",
+      "bbox": [
+        595,
+        88,
+        212,
+        44
+      ],
+      "true_value": "11/26/24",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r1_name",
+      "label": "Name (row 1)",
+      "field_type": "name",
+      "bbox": [
+        42,
+        176,
+        297,
+        44
+      ],
+      "true_value": "Imara Florn",
+      "original_value": "Imara F1orn",
+      "is_blank": false,
+      "is_corrected": true
+    },
+    {
+      "field_id": "es_r1_phone",
+      "label": "Phone (row 1)",
+      "field_type": "phone",
+      "bbox": [
+        357,
+        176,
+        238,
+        44
+      ],
+      "true_value": "555-0126",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r1_zip",
+      "label": "ZIP (row 1)",
+      "field_type": "zip",
+      "bbox": [
+        620,
+        176,
+        187,
+        44
+      ],
+      "true_value": "",
+      "original_value": "",
+      "is_blank": true,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r2_name",
+      "label": "Name (row 2)",
+      "field_type": "name",
+      "bbox": [
+        42,
+        253,
+        297,
+        44
+      ],
+      "true_value": "Efram Prest",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r2_phone",
+      "label": "Phone (row 2)",
+      "field_type": "phone",
+      "bbox": [
+        357,
+        253,
+        238,
+        44
+      ],
+      "true_value": "555-0126",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r2_zip",
+      "label": "ZIP (row 2)",
+      "field_type": "zip",
+      "bbox": [
+        620,
+        253,
+        187,
+        44
+      ],
+      "true_value": "",
+      "original_value": "",
+      "is_blank": true,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r3_name",
+      "label": "Name (row 3)",
+      "field_type": "name",
+      "bbox": [
+        42,
+        330,
+        297,
+        44
+      ],
+      "true_value": "Prela Breck",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r3_phone",
+      "label": "Phone (row 3)",
+      "field_type": "phone",
+      "bbox": [
+        357,
+        330,
+        238,
+        44
+      ],
+      "true_value": "555-0180",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r3_zip",
+      "label": "ZIP (row 3)",
+      "field_type": "zip",
+      "bbox": [
+        620,
+        330,
+        187,
+        44
+      ],
+      "true_value": "97205",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r4_name",
+      "label": "Name (row 4)",
+      "field_type": "name",
+      "bbox": [
+        42,
+        407,
+        297,
+        44
+      ],
+      "true_value": "Toval Ulvorn",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r4_phone",
+      "label": "Phone (row 4)",
+      "field_type": "phone",
+      "bbox": [
+        357,
+        407,
+        238,
+        44
+      ],
+      "true_value": "",
+      "original_value": "",
+      "is_blank": true,
+      "is_corrected": false
+    },
+    {
+      "field_id": "es_r4_zip",
+      "label": "ZIP (row 4)",
+      "field_type": "zip",
+      "bbox": [
+        620,
+        407,
+        187,
+        44
+      ],
+      "true_value": "94103",
+      "original_value": "",
+      "is_blank": false,
+      "is_corrected": false
+    }
+  ]
+}
