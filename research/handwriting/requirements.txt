@@ -1,0 +1,5 @@
+# Only for training. The app and its benchmarks do not need these.
+-r ../../requirements-dev.txt
+torch==2.15.0
+onnx
+onnxruntime
