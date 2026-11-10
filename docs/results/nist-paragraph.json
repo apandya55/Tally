@@ -1,0 +1,20 @@
+{
+ "forms": 100,
+ "forms_tried": 172,
+ "partition": "hsf_1",
+ "tally": {
+  "character_error_rate": 0.1627,
+  "word_error_rate": 0.5744,
+  "median_cer": 0.1254
+ },
+ "apple_vision": {
+  "character_error_rate": 0.0377,
+  "word_error_rate": 0.1283,
+  "median_cer": 0.0219
+ },
+ "tesseract": {
+  "character_error_rate": 0.2493,
+  "word_error_rate": 0.6631,
+  "median_cer": 0.2461
+ }
+}

@@ -1,0 +1,638 @@
+{
+ "test": {
+  "fields": 2000,
+  "writers": 226,
+  "engines": {
+   "tesseract": {
+    "exact": 226,
+    "rate": 0.113,
+    "ci95_by_writer": [
+     0.0965,
+     0.13
+    ],
+    "empty": 415,
+    "ms_per_field": 45.5
+   },
+   "apple_vision": {
+    "exact": 1395,
+    "rate": 0.6975,
+    "ci95_by_writer": [
+     0.6686,
+     0.7251
+    ],
+    "empty": 245,
+    "ms_per_field": 20.8
+   },
+   "tally": {
+    "exact": 1799,
+    "rate": 0.8995,
+    "ci95_by_writer": [
+     0.8807,
+     0.9158
+    ],
+    "empty": 2,
+    "ms_per_field": 5.8
+   }
+  },
+  "mistakes": [
+   {
+    "writer": "f2153_90",
+    "truth": "968150",
+    "tesseract": "0",
+    "apple_vision": "",
+    "tally": "966150"
+   },
+   {
+    "writer": "f2208_81",
+    "truth": "878404",
+    "tesseract": "70",
+    "apple_vision": "838404",
+    "tally": "878604"
+   },
+   {
+    "writer": "f2507_78",
+    "truth": "47",
+    "tesseract": "4",
+    "apple_vision": "47",
+    "tally": "41"
+   },
+   {
+    "writer": "f2153_90",
+    "truth": "8890",
+    "tesseract": "6640",
+    "apple_vision": "0489",
+    "tally": "6890"
+   },
+   {
+    "writer": "f2597_88",
+    "truth": "16974",
+    "tesseract": "6479",
+    "apple_vision": "16979",
+    "tally": "16979"
+   },
+   {
+    "writer": "f2344_86",
+    "truth": "5624",
+    "tesseract": "",
+    "apple_vision": "560",
+    "tally": "56264"
+   },
+   {
+    "writer": "f2466_76",
+    "truth": "8101",
+    "tesseract": "0",
+    "apple_vision": "1018",
+    "tally": "8107"
+   },
+   {
+    "writer": "f2363_77",
+    "truth": "3942",
+    "tesseract": "3947",
+    "apple_vision": "3942",
+    "tally": "3947"
+   },
+   {
+    "writer": "f2443_80",
+    "truth": "535",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "53"
+   },
+   {
+    "writer": "f2438_76",
+    "truth": "828710",
+    "tesseract": "0",
+    "apple_vision": "878710",
+    "tally": "878710"
+   },
+   {
+    "writer": "f2425_91",
+    "truth": "47",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "41"
+   },
+   {
+    "writer": "f2589_78",
+    "truth": "5950",
+    "tesseract": "5",
+    "apple_vision": "895",
+    "tally": "5952"
+   },
+   {
+    "writer": "f2444_84",
+    "truth": "9538",
+    "tesseract": "153",
+    "apple_vision": "",
+    "tally": "9534"
+   },
+   {
+    "writer": "f2416_80",
+    "truth": "78798",
+    "tesseract": "7574",
+    "apple_vision": "7879",
+    "tally": "7879"
+   },
+   {
+    "writer": "f2470_80",
+    "truth": "941682",
+    "tesseract": "94264",
+    "apple_vision": "941642",
+    "tally": "942642"
+   },
+   {
+    "writer": "f2489_89",
+    "truth": "044",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "014"
+   },
+   {
+    "writer": "f2346_88",
+    "truth": "6473",
+    "tesseract": "02",
+    "apple_vision": "10473",
+    "tally": "6472"
+   },
+   {
+    "writer": "f2234_78",
+    "truth": "11886",
+    "tesseract": "17866",
+    "apple_vision": "11886",
+    "tally": "77886"
+   },
+   {
+    "writer": "f2487_92",
+    "truth": "3234",
+    "tesseract": "",
+    "apple_vision": "3234",
+    "tally": "384"
+   },
+   {
+    "writer": "f2227_89",
+    "truth": "39",
+    "tesseract": "34",
+    "apple_vision": "3",
+    "tally": "37"
+   },
+   {
+    "writer": "f2145_89",
+    "truth": "239660",
+    "tesseract": "0",
+    "apple_vision": "234160",
+    "tally": "230660"
+   },
+   {
+    "writer": "f2344_86",
+    "truth": "437129",
+    "tesseract": "487129",
+    "apple_vision": "487129",
+    "tally": "487129"
+   },
+   {
+    "writer": "f2145_89",
+    "truth": "07",
+    "tesseract": "0",
+    "apple_vision": "",
+    "tally": "09"
+   },
+   {
+    "writer": "f2312_87",
+    "truth": "28942",
+    "tesseract": "",
+    "apple_vision": "28942",
+    "tally": "28972"
+   },
+   {
+    "writer": "f2146_84",
+    "truth": "451094",
+    "tesseract": "0",
+    "apple_vision": "451094",
+    "tally": "451024"
+   },
+   {
+    "writer": "f2541_99",
+    "truth": "90509",
+    "tesseract": "2050",
+    "apple_vision": "90509",
+    "tally": "70509"
+   },
+   {
+    "writer": "f2440_79",
+    "truth": "1706",
+    "tesseract": "13406",
+    "apple_vision": "1706",
+    "tally": "7706"
+   },
+   {
+    "writer": "f2232_76",
+    "truth": "95557",
+    "tesseract": "4857",
+    "apple_vision": "955",
+    "tally": "9557"
+   },
+   {
+    "writer": "f2421_86",
+    "truth": "437129",
+    "tesseract": "",
+    "apple_vision": "431120",
+    "tally": "43729"
+   },
+   {
+    "writer": "f2208_81",
+    "truth": "8028",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "508"
+   },
+   {
+    "writer": "f2146_84",
+    "truth": "09",
+    "tesseract": "0",
+    "apple_vision": "",
+    "tally": "05"
+   },
+   {
+    "writer": "f2531_92",
+    "truth": "845",
+    "tesseract": "245",
+    "apple_vision": "845",
+    "tally": "895"
+   },
+   {
+    "writer": "f2137_90",
+    "truth": "131248",
+    "tesseract": "",
+    "apple_vision": "13245",
+    "tally": "731248"
+   },
+   {
+    "writer": "f2559_95",
+    "truth": "482",
+    "tesseract": "0",
+    "apple_vision": "",
+    "tally": "682"
+   },
+   {
+    "writer": "f2272_85",
+    "truth": "71867",
+    "tesseract": "",
+    "apple_vision": "71862",
+    "tally": "21862"
+   },
+   {
+    "writer": "f2272_85",
+    "truth": "749",
+    "tesseract": "4",
+    "apple_vision": "749",
+    "tally": "799"
+   },
+   {
+    "writer": "f2333_98",
+    "truth": "29061",
+    "tesseract": "0406",
+    "apple_vision": "29061",
+    "tally": "29001"
+   },
+   {
+    "writer": "f2447_93",
+    "truth": "46",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "10"
+   },
+   {
+    "writer": "f2235_81",
+    "truth": "94",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "44"
+   },
+   {
+    "writer": "f2438_76",
+    "truth": "36752",
+    "tesseract": "36753",
+    "apple_vision": "36757",
+    "tally": "36757"
+   }
+  ]
+ },
+ "seen_prompts": {
+  "fields": 2000,
+  "writers": 484,
+  "engines": {
+   "tesseract": {
+    "exact": 246,
+    "rate": 0.123,
+    "ci95_by_writer": [
+     0.1061,
+     0.1409
+    ],
+    "empty": 494,
+    "ms_per_field": 45.9
+   },
+   "apple_vision": {
+    "exact": 1437,
+    "rate": 0.7185,
+    "ci95_by_writer": [
+     0.6926,
+     0.7407
+    ],
+    "empty": 241,
+    "ms_per_field": 21.5
+   },
+   "tally": {
+    "exact": 1911,
+    "rate": 0.9555,
+    "ci95_by_writer": [
+     0.9443,
+     0.9654
+    ],
+    "empty": 0,
+    "ms_per_field": 6.0
+   }
+  },
+  "mistakes": [
+   {
+    "writer": "f3678_17",
+    "truth": "340192",
+    "tesseract": "3469",
+    "apple_vision": "3492",
+    "tally": "34092"
+   },
+   {
+    "writer": "f3800_17",
+    "truth": "85153",
+    "tesseract": "00",
+    "apple_vision": "9515",
+    "tally": "8515"
+   },
+   {
+    "writer": "f3929_28",
+    "truth": "34",
+    "tesseract": "3",
+    "apple_vision": "34",
+    "tally": "314"
+   },
+   {
+    "writer": "f3985_04",
+    "truth": "32230",
+    "tesseract": "0",
+    "apple_vision": "",
+    "tally": "3330"
+   },
+   {
+    "writer": "f3810_05",
+    "truth": "78070",
+    "tesseract": "772",
+    "apple_vision": "78070",
+    "tally": "784270"
+   },
+   {
+    "writer": "f3920_08",
+    "truth": "75",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "5"
+   },
+   {
+    "writer": "f3642_03",
+    "truth": "6091",
+    "tesseract": "2",
+    "apple_vision": "",
+    "tally": "106"
+   },
+   {
+    "writer": "f3901_45",
+    "truth": "25217",
+    "tesseract": "5017",
+    "apple_vision": "",
+    "tally": "85247"
+   },
+   {
+    "writer": "f3866_43",
+    "truth": "75",
+    "tesseract": "",
+    "apple_vision": "75",
+    "tally": "70"
+   },
+   {
+    "writer": "f3827_08",
+    "truth": "641",
+    "tesseract": "67",
+    "apple_vision": "641",
+    "tally": "691"
+   },
+   {
+    "writer": "f3920_08",
+    "truth": "519",
+    "tesseract": "14",
+    "apple_vision": "579",
+    "tally": "579"
+   },
+   {
+    "writer": "f4028_44",
+    "truth": "261",
+    "tesseract": "00",
+    "apple_vision": "261",
+    "tally": "262"
+   },
+   {
+    "writer": "f3750_00",
+    "truth": "98417",
+    "tesseract": "280",
+    "apple_vision": "2806",
+    "tally": "28106"
+   },
+   {
+    "writer": "f3918_03",
+    "truth": "627683",
+    "tesseract": "27683627693",
+    "apple_vision": "627683627683",
+    "tally": "627683627683"
+   },
+   {
+    "writer": "f3830_48",
+    "truth": "592209",
+    "tesseract": "",
+    "apple_vision": "592209",
+    "tally": "572209"
+   },
+   {
+    "writer": "f3750_00",
+    "truth": "227",
+    "tesseract": "920",
+    "apple_vision": "920",
+    "tally": "920"
+   },
+   {
+    "writer": "f3923_00",
+    "truth": "463",
+    "tesseract": "",
+    "apple_vision": "463",
+    "tally": "465"
+   },
+   {
+    "writer": "f3684_46",
+    "truth": "392",
+    "tesseract": "3492",
+    "apple_vision": "392",
+    "tally": "342"
+   },
+   {
+    "writer": "f3884_40",
+    "truth": "56",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "57"
+   },
+   {
+    "writer": "f3714_05",
+    "truth": "4024",
+    "tesseract": "0",
+    "apple_vision": "4024",
+    "tally": "424"
+   },
+   {
+    "writer": "f3818_27",
+    "truth": "793417",
+    "tesseract": "144410",
+    "apple_vision": "79348",
+    "tally": "79347"
+   },
+   {
+    "writer": "f3949_09",
+    "truth": "6104",
+    "tesseract": "104",
+    "apple_vision": "6104",
+    "tally": "6204"
+   },
+   {
+    "writer": "f3956_26",
+    "truth": "0725",
+    "tesseract": "0",
+    "apple_vision": "0225",
+    "tally": "0225"
+   },
+   {
+    "writer": "f3772_10",
+    "truth": "02",
+    "tesseract": "02",
+    "apple_vision": "02",
+    "tally": "07"
+   },
+   {
+    "writer": "f4092_24",
+    "truth": "2956",
+    "tesseract": "24",
+    "apple_vision": "2954",
+    "tally": "2952"
+   },
+   {
+    "writer": "f3740_01",
+    "truth": "4234",
+    "tesseract": "53",
+    "apple_vision": "4534",
+    "tally": "4834"
+   },
+   {
+    "writer": "f3642_03",
+    "truth": "841866",
+    "tesseract": "",
+    "apple_vision": "741000",
+    "tally": "346260"
+   },
+   {
+    "writer": "f3906_44",
+    "truth": "70856",
+    "tesseract": "066",
+    "apple_vision": "70656",
+    "tally": "70656"
+   },
+   {
+    "writer": "f4022_12",
+    "truth": "2062",
+    "tesseract": "2002",
+    "apple_vision": "20602",
+    "tally": "262"
+   },
+   {
+    "writer": "f3901_45",
+    "truth": "500206",
+    "tesseract": "2",
+    "apple_vision": "",
+    "tally": "501206"
+   },
+   {
+    "writer": "f3940_26",
+    "truth": "850",
+    "tesseract": "",
+    "apple_vision": "185",
+    "tally": "4858"
+   },
+   {
+    "writer": "f3901_45",
+    "truth": "9237",
+    "tesseract": "",
+    "apple_vision": "983",
+    "tally": "923"
+   },
+   {
+    "writer": "f3820_39",
+    "truth": "96183",
+    "tesseract": "",
+    "apple_vision": "74153",
+    "tally": "8916183"
+   },
+   {
+    "writer": "f3955_03",
+    "truth": "0553",
+    "tesseract": "6563",
+    "apple_vision": "0553",
+    "tally": "0563"
+   },
+   {
+    "writer": "f3951_47",
+    "truth": "04",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "94"
+   },
+   {
+    "writer": "f4051_49",
+    "truth": "881837",
+    "tesseract": "",
+    "apple_vision": "881857",
+    "tally": "881857"
+   },
+   {
+    "writer": "f3866_43",
+    "truth": "111724",
+    "tesseract": "",
+    "apple_vision": "74",
+    "tally": "111721"
+   },
+   {
+    "writer": "f3797_07",
+    "truth": "25378",
+    "tesseract": "",
+    "apple_vision": "",
+    "tally": "444"
+   },
+   {
+    "writer": "f3889_26",
+    "truth": "56013",
+    "tesseract": "86063",
+    "apple_vision": "56083",
+    "tally": "56063"
+   },
+   {
+    "writer": "f3613_20",
+    "truth": "8442",
+    "tesseract": "",
+    "apple_vision": "8442",
+    "tally": "8942"
+   }
+  ]
+ }
+}
