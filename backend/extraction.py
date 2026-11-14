@@ -1,0 +1,126 @@
+"""Reading one aligned page: which engine reads each field, and how sure Tally is."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+from PIL import Image
+
+from eval import layouts
+from eval.confidence import Evidence, glance_cutoff, probability_correct
+from eval.handwriting import ALLOWED, load_model
+from eval.pipeline import (
+    AppleVisionEngine,
+    LocalVLMEngine,
+    Prediction,
+    TesseractEngine,
+    has_ink,
+    normalize_value,
+    read_checkbox,
+    read_mark,
+    remove_print,
+)
+
+TESSERACT = TesseractEngine(psm=7, preprocess="gray")
+VISION = AppleVisionEngine()
+VLM = LocalVLMEngine()
+HANDWRITING = load_model()
+
+
+def engines_ready() -> bool:
+    return bool(HANDWRITING or TESSERACT.available or VISION.available or VLM.available)
+
+
+def read_field(crop: Image.Image, field_type: str, scale: float, trim: tuple[int, int] = (4, 6)) -> tuple[str, float, str]:
+    """Return (text, probability the text is right, tier).
+
+    The tier is "glance" when a calibrated score on unseen writers says the reading
+    is almost always right, so a person can check it beside its neighbors instead of
+    one at a time. Everything else is "check".
+    """
+    if field_type == "checkbox":
+        box = read_checkbox(crop, scale)
+        return box.text, box.confidence, "glance" if box.text else "check"
+    if not has_ink(crop, scale, trim):
+        return "", 0.95, "glance"
+    if VLM.command:  # an operator configured their own local model
+        reading = VLM.predict(crop, field_type)
+        if reading.available and reading.text.strip():
+            return reading.text.strip(), min(reading.confidence, 0.9), "check"
+    vision = VISION.predict(crop, field_type) if VISION.available else Prediction("apple_vision", available=False)
+    if HANDWRITING and field_type in ALLOWED:
+        text, signals = HANDWRITING.read(np.asarray(crop.convert("L")), field_type)
+        if text:
+            evidence = Evidence(text, field_type, signals, vision.text if vision.available else None)
+            probability = probability_correct(evidence)
+            return text, probability, "glance" if probability >= glance_cutoff(evidence) else "check"
+    text = vision.text.strip()
+    if not text and HANDWRITING:
+        text, _ = HANDWRITING.read(np.asarray(crop.convert("L")), field_type)
+    if not text and TESSERACT.available:
+        text = TESSERACT.predict(crop, field_type).text.strip()
+    # We dont have calibrated scores for words, so check em one at a time.
+    return text, 0.5 if text else 0.02, "check"
+
+
+def read_custom_field(
+    layout: layouts.CustomLayout, image: Image.Image, blank: np.ndarray, spec, box: tuple[int, int, int, int]
+) -> tuple[str, float, str]:
+    """Read one answer on an added form by comparing the page with its blank."""
+    scale = image.width / layout.image_size[0]
+    left, top, right, bottom = box
+    if spec.field_type == "checkbox":
+        pad = round(3 * scale)
+        area = (left - pad, top - pad, right + pad, bottom + pad)
+        if area[0] < 0 or area[1] < 0 or area[2] > image.width or area[3] > image.height:
+            return "", 0.02, "check"
+        mark = read_mark(image.crop(area), blank[area[1] : area[3], area[0] : area[2]], scale, pad)
+        text, confidence, tier = mark.text, mark.confidence, "glance" if mark.text else "check"
+    else:
+        crop, clean = remove_print(image.crop(box), blank[top:bottom, left:right], scale)
+        text, confidence, tier = read_field(crop, spec.field_type, scale, (1, 1))
+        if not clean:
+            tier = "check"
+    return text, confidence, tier if layout.quick_check else "check"
+
+
+def extract_fields(form_id: str, template_id: str, image: Image.Image | None) -> list[dict[str, Any]]:
+    template = layouts.get(template_id)
+    width, height = template.image_size
+    is_custom = isinstance(template, layouts.CustomLayout)
+    blank = template.blank(image.size) if is_custom and image else None
+    fields = []
+    for spec in template.fields:
+        left, top, w, h = spec.bbox_frac
+        x, y, w, h = int(left * width), int(top * height), int(w * width), int(h * height)
+        text, confidence, tier = "", 0.02, "check"
+        if image:
+            sx, sy = image.width / width, image.height / height
+            area = (int(x * sx), int(y * sy), int((x + w) * sx), int((y + h) * sy))
+            if blank is not None:
+                fx, fy, fw, fh = spec.bbox_frac  # tiny boxes need more detail than template pixels give
+                area = tuple(
+                    round(v) for v in (fx * image.width, fy * image.height, (fx + fw) * image.width, (fy + fh) * image.height)
+                )
+                text, confidence, tier = read_custom_field(template, image, blank, spec, area)
+            else:
+                text, confidence, tier = read_field(image.crop(area), spec.field_type, sx)
+        fields.append(
+            {
+                "id": f"{form_id}:{spec.field_id}",
+                "form_id": form_id,
+                "field_id": spec.field_id,
+                "label": spec.label,
+                "field_type": spec.field_type,
+                "bbox": [x, y, w, h],
+                "extracted": text,
+                "normalized": normalize_value(text, spec.field_type),
+                "confidence": float(max(0.02, min(0.99, confidence))),
+                "tier": tier,
+                "flagged": True,
+                "status": "pending",
+                "reviewed_at": None,
+            }
+        )
+    return fields
