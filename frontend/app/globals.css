@@ -1,0 +1,4 @@
+/* Tailwind reset stuff goes before the app styles. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

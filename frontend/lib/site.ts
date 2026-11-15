@@ -1,0 +1,49 @@
+import type { Metadata } from 'next';
+
+export const APP_VERSION = '0.4.0';
+export const REPOSITORY_URL = 'https://github.com/apandya55/Tally';
+export const LOCAL_WORKSPACE_URL = 'http://localhost:8000/app';
+export const LOCAL_SETUP_COMMANDS = [
+  `git clone ${REPOSITORY_URL}.git`,
+  'cd Tally/frontend',
+  'npm ci',
+  'npm run build',
+  'cd ..',
+  './dev.sh',
+].join('\n');
+// Root-relative routes and assets (/app, /demo, /og.png) assume domain-root hosting.
+// Set NEXT_PUBLIC_SITE_URL at build time for a deployed public origin.
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/+$/, '');
+export const METADATA_BASE = SITE_URL || 'http://localhost:8000';
+export const CONTACT_URL = `${REPOSITORY_URL}/issues`;
+export const BENCHMARK_URL = `${REPOSITORY_URL}/blob/main/docs/BENCHMARK.md`;
+export const PILOT_CONTACT_URL = `${CONTACT_URL}/new?title=Supervised%20Tally%20pilot`;
+export const OG_IMAGE_URL = SITE_URL ? siteUrl('/og.png') : '/og.png';
+
+export function siteUrl(path = '/') {
+  const relativePath = path === '/' ? './' : path.replace(/^\//, '');
+  return new URL(relativePath, `${METADATA_BASE}/`).toString();
+}
+
+export function pageMetadata(path: string, title: string, description: string): Metadata {
+  const url = SITE_URL ? siteUrl(path) : undefined;
+  return {
+    title,
+    description,
+    ...(url ? { alternates: { canonical: url } } : {}),
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      ...(url ? { url } : {}),
+      siteName: 'Tally',
+      images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: 'Tally’s quick check showing extracted values beside handwritten pantry form fields.' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [OG_IMAGE_URL],
+    },
+  };
+}
