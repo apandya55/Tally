@@ -1,0 +1,91 @@
+{
+ "pages": 500,
+ "writers": 226,
+ "unaligned_pages": 0,
+ "seconds_per_page_median": 1.1,
+ "digit_fields": {
+  "n": 2542,
+  "right": 2048,
+  "rate": 0.8057,
+  "ci95": [
+   0.7754,
+   0.8339
+  ]
+ },
+ "by_condition": {
+  "flatbed": {
+   "n": 854,
+   "right": 762,
+   "rate": 0.8923,
+   "ci95": [
+    0.8695,
+    0.9128
+   ]
+  },
+  "photo": {
+   "n": 856,
+   "right": 753,
+   "rate": 0.8797,
+   "ci95": [
+    0.8502,
+    0.9077
+   ]
+  },
+  "scan100": {
+   "n": 832,
+   "right": 533,
+   "rate": 0.6406,
+   "ci95": [
+    0.5712,
+    0.7055
+   ]
+  }
+ },
+ "word_fields": {
+  "n": 2452,
+  "right": 1444,
+  "rate": 0.5889,
+  "ci95": [
+   0.5671,
+   0.6109
+  ]
+ },
+ "checkboxes": {
+  "n": 1663,
+  "right": 1642,
+  "rate": 0.9874,
+  "ci95": [
+   0.9783,
+   0.9952
+  ]
+ },
+ "blank_fields": {
+  "n": 843,
+  "right": 831,
+  "rate": 0.9858,
+  "ci95": [
+   0.9742,
+   0.9941
+  ]
+ },
+ "quick_check": {
+  "glance_n": 3989,
+  "glance_right": 3970,
+  "glance_rate": 0.9952,
+  "glance_ci95": [
+   0.9929,
+   0.9972
+  ],
+  "share_of_fields": 0.5319,
+  "wrong_by_kind": {
+   "address": 0,
+   "checkbox": 0,
+   "date": 2,
+   "free_text": 0,
+   "integer": 6,
+   "name": 0,
+   "phone": 6,
+   "zip": 5
+  }
+ }
+}
