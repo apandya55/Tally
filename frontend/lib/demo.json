@@ -1,0 +1,118 @@
+{
+ "page": "test_0000_pantry_intake_flatbed_medium",
+ "writer": "f2148_78",
+ "quick": [
+  {
+   "id": "pi_date",
+   "label": "Date",
+   "kind": "date",
+   "value": "10/9",
+   "answer": "10/9",
+   "image": "/examples/pi-date.webp",
+   "width": 660,
+   "height": 82
+  },
+  {
+   "id": "pi_zip",
+   "label": "ZIP",
+   "kind": "zip",
+   "value": "62903",
+   "answer": "62903",
+   "image": "/examples/pi-zip.webp",
+   "width": 636,
+   "height": 135
+  },
+  {
+   "id": "pi_phone",
+   "label": "Phone",
+   "kind": "phone",
+   "value": "138-9332",
+   "answer": "138-9332",
+   "image": "/examples/pi-phone.webp",
+   "width": 660,
+   "height": 90
+  },
+  {
+   "id": "pi_children",
+   "label": "# Children",
+   "kind": "integer",
+   "value": "06",
+   "answer": "06",
+   "image": "/examples/pi-children.webp",
+   "width": 510,
+   "height": 135
+  },
+  {
+   "id": "pi_seniors",
+   "label": "# Seniors (65+)",
+   "kind": "integer",
+   "value": "27",
+   "answer": "27",
+   "image": "/examples/pi-seniors.webp",
+   "width": 510,
+   "height": 135
+  },
+  {
+   "id": "pi_gluten",
+   "label": "Gluten-free needed",
+   "kind": "checkbox",
+   "value": "checked",
+   "answer": "checked",
+   "image": "/examples/pi-gluten.webp",
+   "width": 510,
+   "height": 120
+  },
+  {
+   "id": "pi_vegetarian",
+   "label": "Vegetarian",
+   "kind": "checkbox",
+   "value": "unchecked",
+   "answer": "unchecked",
+   "image": "/examples/pi-vegetarian.webp",
+   "width": 510,
+   "height": 120
+  },
+  {
+   "id": "pi_diabetic",
+   "label": "Diabetic diet",
+   "kind": "checkbox",
+   "value": "unchecked",
+   "answer": "unchecked",
+   "image": "/examples/pi-diabetic.webp",
+   "width": 510,
+   "height": 120
+  }
+ ],
+ "alone": [
+  {
+   "id": "pi_firstname",
+   "label": "First Name",
+   "kind": "name",
+   "value": "Imara",
+   "answer": "Imara",
+   "image": "/examples/pi-firstname.webp",
+   "width": 660,
+   "height": 90
+  },
+  {
+   "id": "pi_address",
+   "label": "Street Address",
+   "kind": "address",
+   "value": "6852 Main De",
+   "answer": "6852 Main Dr",
+   "image": "/examples/pi-address.webp",
+   "width": 660,
+   "height": 90
+  },
+  {
+   "id": "pi_city",
+   "label": "City",
+   "kind": "city",
+   "value": "Cedar Fall\u015b\u0105",
+   "answer": "Cedar Falls",
+   "image": "/examples/pi-city.webp",
+   "width": 660,
+   "height": 90
+  }
+ ]
+}
