@@ -1,0 +1,11 @@
+services:
+  tally:
+    build: .
+    # Loopback only. "8000:8000" would offer the forms to everyone on the network.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - tally_data:/app/.tally-data
+
+volumes:
+  tally_data:
