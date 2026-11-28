@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added layouts: upload a blank copy of any one-page form, check the suggested fields, and read filled copies. Layouts are JSON files you can edit, export, and import.
+
 ## 0.4.0
 
 - Added a handwriting recognizer trained on NIST SD19. Exact matches for number fields rose from 54.9% to 76.2% on the same 210 simulated pages.
