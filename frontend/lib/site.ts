@@ -12,8 +12,11 @@ export const LOCAL_SETUP_COMMANDS = [
   './dev.sh',
 ].join('\n');
 // Root-relative routes and assets (/app, /demo, /og.png) assume domain-root hosting.
-// Set NEXT_PUBLIC_SITE_URL at build time for a deployed public origin.
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/+$/, '');
+// Set NEXT_PUBLIC_SITE_URL at build time, or let Vercel's build env populate it.
+const VERCEL_ORIGIN = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || (VERCEL_ORIGIN ? `https://${VERCEL_ORIGIN}` : '')
+).replace(/\/+$/, '');
 export const METADATA_BASE = SITE_URL || 'http://localhost:8000';
 export const CONTACT_URL = `${REPOSITORY_URL}/issues`;
 export const BENCHMARK_URL = `${REPOSITORY_URL}/blob/main/docs/BENCHMARK.md`;

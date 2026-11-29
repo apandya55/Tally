@@ -38,6 +38,7 @@ export default function Page() {
           </header>
           <div className="setup-status">
             <p id="local-readiness" className="readiness" role="status">Checking local setup…</p>
+            <a id="demo-link" href="/demo" hidden>Try the browser demo</a>
             <a id="setup-help" href="/help#setup" hidden>Local setup instructions</a>
             <Button id="retry-setup" type="button" variant="outline" hidden>Retry connection</Button>
           </div>

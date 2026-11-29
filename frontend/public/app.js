@@ -109,6 +109,12 @@ function openAccessTokenDialog() {
 
 async function api(path, options = {}) {
   const response = await localFetch(path, {...options, headers: withAuthHeaders(options.headers)}, path === '/api/health' ? 8000 : 120000);
+  const contentType = response.headers.get('content-type') || '';
+  if (path === '/api/health' && (response.status === 404 || !contentType.includes('application/json'))) {
+    const error = new Error('This hosted preview has no local Python backend. Start ./dev.sh and open http://localhost:8000/app.');
+    error.isStaticPreview = true;
+    throw error;
+  }
   if (!response.ok) {
     let message = 'Tally could not complete the request. Try again.';
     try { message = (await response.json()).detail || message; } catch {}
@@ -224,8 +230,10 @@ async function loadHealth() {
   const readiness = $('#local-readiness');
   const retry = $('#retry-setup');
   const setup = $('#setup-help');
+  const demo = $('#demo-link');
   retry.hidden = true;
   setup.hidden = true;
+  if (demo) demo.hidden = true;
   readiness.textContent = 'Checking local setup…';
   try {
     const health = await api('/api/health');
@@ -246,8 +254,14 @@ async function loadHealth() {
   } catch (error) {
     state.backendReady = false;
     syncActionStates();
-    readiness.textContent = `The workspace needs the local Python service. ${error.message}`;
-    readiness.classList.add('warning');
+    if (error.isStaticPreview) {
+      readiness.textContent = error.message;
+      readiness.classList.remove('warning');
+      if (demo) demo.hidden = false;
+    } else {
+      readiness.textContent = `The workspace needs the local Python service. ${error.message}`;
+      readiness.classList.add('warning');
+    }
     setup.hidden = false;
     retry.hidden = false;
     return false;
@@ -258,7 +272,7 @@ async function useSampleForm() {
   if (state.sampling || state.uploading) return;
   const selected = state.samples.find(sample => sample.id === state.selectedSampleId) || state.samples[0];
   if (!selected) {
-    $('#local-readiness').textContent = 'No fabricated sample batches are available. Check the local app and retry.';
+    $('#local-readiness').textContent = 'No sample batches are available. Check the local app and retry.';
     $('#local-readiness').classList.add('warning');
     return;
   }
@@ -1164,9 +1178,9 @@ async function initializeWorkspace() {
   else if (pageParams.get('view') === 'review') { renderReview(); showView('review'); }
   else if (ready) loadBatches();
   else {
-    $('#sample-picker-list').textContent = 'Sample extraction needs the local Python service.';
+    $('#sample-picker-list').textContent = 'Sample extraction runs on the local Python service. Try the browser demo to test quick check without installing anything.';
     $('#batch-list').setAttribute('aria-busy', 'false');
-    $('#batch-list').innerHTML = '<p class="empty-state">Connect to the local app to load your batches. Use Retry connection above.</p>';
+    $('#batch-list').innerHTML = '<p class="empty-state">Start ./dev.sh on your computer to upload and review batches.</p>';
   }
 }
 document.head.append(Object.assign(document.createElement('script'), {src: '/layouts.js'}));

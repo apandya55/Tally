@@ -19,6 +19,7 @@ node_modules/
 .next/
 out/
 .turbo/
+.vercel/
 *.tsbuildinfo
 frontend/public/_next/
 frontend/public/*.html
@@ -58,3 +59,4 @@ playwright-report/
 *.swp
 *.swo
 *.iml
+.vercel
