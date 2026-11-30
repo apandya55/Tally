@@ -10,7 +10,7 @@ const sans = localFont({ src: './fonts/dm-sans-latin.woff2', variable: '--font-s
 const mono = localFont({ src: './fonts/jetbrains-mono-latin.woff2', variable: '--font-mono', weight: '400 500', display: 'swap' });
 
 export const metadata: Metadata = {
-  ...pageMetadata('/', 'Tally | Handwritten forms to spreadsheets', 'Read handwritten intake forms on your computer, check the values, and download a CSV or Excel file.'),
+  ...pageMetadata('/', 'Tally | Turn handwritten forms into a spreadsheet', 'A free app that reads handwritten forms on your own computer. Check what it read, then download an Excel or CSV file.'),
   metadataBase: new URL(METADATA_BASE),
   icons: {
     icon: [

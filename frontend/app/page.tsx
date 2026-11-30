@@ -1,13 +1,9 @@
 import { CompareSheet } from '../components/CompareSheet';
+import { HowItWorks } from '../components/HowItWorks';
 import { InstallGuide } from '../components/InstallGuide';
 import { MarketingSite } from '../components/MarketingSite';
 import { OwnForms } from '../components/OwnForms';
 import { BENCHMARK_URL, PILOT_CONTACT_URL } from '../lib/site';
-
-const exported: [label: string, value: string, was?: string][] = [
-  ['Date', '10/9'], ['First Name', 'Imara'], ['Last Name', 'Colva', 'Cola'], ['Street Address', '6852 Main Dr', '6852 Main De'],
-  ['City', 'Cedar Falls', 'Cedar Fallśą'], ['ZIP', '62903'], ['Phone', '138-9332'], ['# in Household', '55'], ['# Adults', '47'],
-];
 
 /** Tally vs two other engines on 2,000 number crops. The intervals resample writers. */
 const bars: [name: string, value: number, low: number, high: number, lead?: boolean][] = [
@@ -29,30 +25,39 @@ const wrongSquares = Array.from({ length: 12 }, (_, index) => 120 + index * 6);
 export default function HomePage() {
   return <MarketingSite>
     <main id="main" className="marketing-container marketing-main" tabIndex={-1}>
-      <section className="hero-layout" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <h1 id="hero-title">From paper to spreadsheet</h1>
-          <p className="hero-lede">Tally reads handwritten forms on your computer. Bring any one-page form you already use, or print one of ours. Check what it read against the handwriting, then download a CSV or Excel file.</p>
-          <div className="hero-actions">
-            <a className="control control-primary large" href="/demo">Try the demo</a>
-            <a className="control control-outline large" href="#install">Install locally</a>
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-top">
+          <h1 id="hero-title">Turn handwritten forms into a spreadsheet</h1>
+          <div className="hero-copy">
+            <p className="hero-lede">Stop retyping sign-up sheets and intake forms. Tally is a free app that reads the handwriting on your own computer, so your forms stay with you.</p>
+            <div className="hero-actions">
+              <a className="control control-primary large" href="/demo">Try it in your browser</a>
+              <a className="control control-outline large" href="#install">Install on Mac or Linux</a>
+            </div>
           </div>
         </div>
-        <CompareSheet />
+        <HowItWorks />
       </section>
 
-      <section className="exported" aria-labelledby="exported-title">
-        <p id="exported-title"><strong>What you export.</strong> <span>Struck-out readings were corrected by the reviewer.</span></p>
-        <dl className="xrow">
-          {exported.map(([label, value, was]) => <div key={label}><dt>{label}</dt><dd>{value}{was && <s>{was}</s>}</dd></div>)}
-        </dl>
+      <section className="landing-section" aria-labelledby="reading-title">
+        <div className="reading-layout">
+          <div className="reading-copy">
+            <h2 id="reading-title">See a whole form being read</h2>
+            <p className="muted">Compare what a person wrote with what Tally made of it. Answers it is unsure about are shown to you one at a time.</p>
+          </div>
+          <CompareSheet />
+        </div>
       </section>
+
+      <OwnForms />
 
       <section className="landing-section" aria-labelledby="results-title">
         <div className="results-split">
           <div className="results-main">
-            <h2 id="results-title">91% of cropped number fields read exactly</h2>
-            <p className="muted">2,000 cropped number fields from 226 held-out NIST writers and held-out printed prompt slots.</p>
+            <h2 id="results-title">How accurate is it?</h2>
+            <p className="results-lede">Not perfect, which is why you check its work. On simulated scans and photos of whole forms, Tally read about 87% of number answers and 71% of names and words exactly.</p>
+            <h3>Single numbers: 91% read exactly</h3>
+            <p className="muted">A test on 2,000 handwritten numbers, cut out one by one, from 226 people whose writing Tally was not trained on.</p>
             <div className="bars" role="img" aria-label="Number fields read exactly: Tally 91.3%, Apple Vision 69.8%, Tesseract 11.3%">
               {bars.map(([name, value, low, high, lead]) => <div className="bar-row" key={name} aria-hidden="true">
                 <span className="bar-name">{name}</span>
@@ -63,7 +68,7 @@ export default function HomePage() {
                 </span>
               </div>)}
             </div>
-            <p className="results-note">Brackets show the 95% interval when resampling writers. On simulated scans and photos of whole forms, Tally read about 87% of number fields and 71% of names and words exactly. Review time has yet to be measured. <a href={BENCHMARK_URL}>Read the benchmark</a></p>
+            <p className="results-note">Handwriting comes from NIST. Brackets show the 95% interval when resampling writers. Review time has yet to be measured. <a href={BENCHMARK_URL}>Read the benchmark</a></p>
             <dl className="results-facts">
               <dt>95%</dt><dd>of number errors were in the least-trusted third</dd>
               <dt>7.8</dt><dd>review actions per form, down from 15</dd>
@@ -82,7 +87,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <OwnForms />
       <InstallGuide />
 
       <section id="faq" className="landing-section" aria-labelledby="faq-title">

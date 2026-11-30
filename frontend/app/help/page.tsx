@@ -65,5 +65,5 @@ const sections = [
 ];
 
 export default function HelpPage() {
-  return <GuidePage guide="help" title="Help & setup" intro="Install Tally and review your first batch." sections={sections} next={{ href: '/app', label: 'Open the workspace' }} />;
+  return <GuidePage title="Help & setup" intro="Install Tally and review your first batch." sections={sections} next={{ href: '/app', label: 'Open the workspace' }} />;
 }

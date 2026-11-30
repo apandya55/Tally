@@ -43,6 +43,8 @@ html {
   color: var(--ink);
   scroll-padding-block: 24px;
   -webkit-text-size-adjust: 100%;
+  /* Short and long pages keep the same width, so the header stays put. */
+  scrollbar-gutter: stable;
 }
 
 /* next/font puts the font vars on body, so the font stacks go here. */
@@ -233,6 +235,7 @@ label { font-size: 14px; font-weight: 500; }
 .nav-link:hover { color: var(--ink); text-decoration: underline; }
 .nav-link[aria-current='page'] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
 .header-status { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.header-workspace[aria-current='page'] { border-color: var(--pen); background: var(--pen-wash); }
 .version-badge { color: var(--pencil); font-size: 13px; }
 
 .site-footer { margin-top: 96px; }

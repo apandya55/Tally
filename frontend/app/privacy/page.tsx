@@ -50,5 +50,5 @@ const sections = [
 ];
 
 export default function PrivacyPage() {
-  return <GuidePage guide="privacy" title="Privacy & data handling" intro="Tally’s built-in text recognition runs on your computer." sections={sections} next={{ href: '/help', label: 'Read the help guide' }} />;
+  return <GuidePage title="Privacy & data handling" intro="Tally’s built-in text recognition runs on your computer." sections={sections} next={{ href: '/help', label: 'Read the help guide' }} />;
 }

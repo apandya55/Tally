@@ -19,7 +19,7 @@ export function SiteFooter() {
 
 export function MarketingSite({ children }: { children: ReactNode }) {
   return <div className="marketing-site">
-    <SiteHeader mode="marketing" />
+    <SiteHeader />
     {children}
     <SiteFooter />
   </div>;

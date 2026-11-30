@@ -8,8 +8,7 @@ type Section = {
   content: ReactNode;
 };
 
-export function GuidePage({ guide, title, intro, sections, next }: {
-  guide: 'help' | 'privacy';
+export function GuidePage({ title, intro, sections, next }: {
   title: string;
   intro: string;
   sections: Section[];
@@ -17,7 +16,7 @@ export function GuidePage({ guide, title, intro, sections, next }: {
 }) {
   return (
     <>
-      <SiteHeader guide={guide} />
+      <SiteHeader />
       <main className="app-main guide" id="main" tabIndex={-1}>
         <header className="guide-intro">
           <h1 className="display-title">{title}</h1>

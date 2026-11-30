@@ -1,41 +1,37 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
 import { Brand } from './Brand';
 import { Button } from './ui/button';
 import { REPOSITORY_URL } from '../lib/site';
 
-type Guide = 'help' | 'privacy';
+const links: [href: string, name: string][] = [
+  ['/', 'Home'],
+  ['/demo', 'Demo'],
+  ['/help', 'Help'],
+  ['/privacy', 'Privacy'],
+  [REPOSITORY_URL, 'GitHub'],
+];
 
-export function SiteHeader({ guide, mode = 'app' }: { guide?: Guide; mode?: 'app' | 'marketing' }) {
-  const marketing = mode === 'marketing';
+/** One header for every page. Only the current-page mark changes. */
+export function SiteHeader() {
+  const pathname = usePathname();
+  const current = (href: string) => (pathname === href ? 'page' : undefined);
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <header className={`topbar${marketing ? ' marketing-topbar' : ''}`}>
+      <header className="topbar">
         <div className="topbar-inner">
           <div className="header-brand">
             <a className="brand" href="/" aria-label="Tally home"><Brand /></a>
           </div>
           <nav className="main-nav" aria-label="Primary">
-            {marketing ? (
-              <>
-                <a className="nav-link" href="/">Home</a>
-                <a className="nav-link" href="/demo">Demo</a>
-                <a className="nav-link" href="/help">Help</a>
-                <a className="nav-link" href={REPOSITORY_URL}>GitHub</a>
-              </>
-            ) : (
-              <>
-                <a className="nav-link" href="/app" aria-current={!guide ? 'page' : undefined}>Workspace</a>
-                <a className="nav-link" href="/help" aria-current={guide === 'help' ? 'page' : undefined}>Help</a>
-                <a className="nav-link" href="/privacy" aria-current={guide === 'privacy' ? 'page' : undefined}>Privacy</a>
-              </>
-            )}
+            {links.map(([href, name]) => <a className="nav-link" key={href} href={href} aria-current={current(href)}>{name}</a>)}
           </nav>
           <div className="header-status">
-            {marketing ? (
-              <a className="control control-outline small header-workspace" href="/app">Open workspace</a>
-            ) : (
-              <Button variant="outline" id="access-token-button" type="button" hidden>Set access token</Button>
-            )}
+            {/* Only the workspace script uses this, and shows it when the server asks for a token. */}
+            {pathname === '/app' && <Button variant="outline" id="access-token-button" type="button" hidden>Set access token</Button>}
+            <a className="control control-outline small header-workspace" href="/app" aria-current={current('/app')}>Open workspace</a>
           </div>
         </div>
       </header>
