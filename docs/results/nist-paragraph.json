@@ -3,9 +3,9 @@
  "forms_tried": 172,
  "partition": "hsf_1",
  "tally": {
-  "character_error_rate": 0.1627,
-  "word_error_rate": 0.5744,
-  "median_cer": 0.1254
+  "character_error_rate": 0.1517,
+  "word_error_rate": 0.5665,
+  "median_cer": 0.1097
  },
  "apple_vision": {
   "character_error_rate": 0.0377,

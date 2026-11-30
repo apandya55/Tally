@@ -48,20 +48,30 @@ def read_field(crop: Image.Image, field_type: str, scale: float, trim: tuple[int
         reading = VLM.predict(crop, field_type)
         if reading.available and reading.text.strip():
             return reading.text.strip(), min(reading.confidence, 0.9), "check"
-    vision = VISION.predict(crop, field_type) if VISION.available else Prediction("apple_vision", available=False)
-    if HANDWRITING and field_type in ALLOWED:
-        text, signals = HANDWRITING.read(np.asarray(crop.convert("L")), field_type)
+    numbers = field_type in ALLOWED
+    vision = (
+        VISION.predict(crop, field_type, candidates=not numbers) if VISION.available else Prediction("apple_vision", available=False)
+    )
+    readings = [vision.text, *vision.candidates] if vision.available and vision.text.strip() else None
+    if HANDWRITING and numbers:
+        text, signals = HANDWRITING.read(np.asarray(crop.convert("L")), field_type, readings)
         if text:
             evidence = Evidence(text, field_type, signals, vision.text if vision.available else None)
             probability = probability_correct(evidence)
             return text, probability, "glance" if probability >= glance_cutoff(evidence) else "check"
-    text = vision.text.strip()
+    text = ""
+    if HANDWRITING and not numbers:  # the network checks Vision's readings against the ink
+        text, _ = HANDWRITING.read(np.asarray(crop.convert("L")), field_type, readings)
+    text = text.strip() or vision.text.strip()
     if not text and HANDWRITING:
         text, _ = HANDWRITING.read(np.asarray(crop.convert("L")), field_type)
     if not text and TESSERACT.available:
         text = TESSERACT.predict(crop, field_type).text.strip()
     # We dont have calibrated scores for words, so check em one at a time.
     return text, 0.5 if text else 0.02, "check"
+
+
+FIELD_SLACK = (2, 6)  # template pixels added above and below a written field
 
 
 def read_custom_field(
@@ -78,6 +88,10 @@ def read_custom_field(
         mark = read_mark(image.crop(area), blank[area[1] : area[3], area[0] : area[2]], scale, pad)
         text, confidence, tier = mark.text, mark.confidence, "glance" if mark.text else "check"
     else:
+        # People write down onto the rule and a little past it, and a blurry page
+        # lines up a pixel or two off, so read a bit below the box.
+        top, bottom = max(0, top - round(FIELD_SLACK[0] * scale)), min(image.height, bottom + round(FIELD_SLACK[1] * scale))
+        box = (left, top, right, bottom)
         crop, clean = remove_print(image.crop(box), blank[top:bottom, left:right], scale)
         text, confidence, tier = read_field(crop, spec.field_type, scale, (1, 1))
         if not clean:
@@ -86,12 +100,13 @@ def read_custom_field(
 
 
 def extract_fields(form_id: str, template_id: str, image: Image.Image | None) -> list[dict[str, Any]]:
-    template = layouts.get(template_id)
+    shown = layouts.get(template_id)  # boxes the reviewer sees
+    template = layouts.get(layouts.reading_id(template_id))  # boxes that get read
     width, height = template.image_size
     is_custom = isinstance(template, layouts.CustomLayout)
     blank = template.blank(image.size) if is_custom and image else None
     fields = []
-    for spec in template.fields:
+    for spec, display in zip(template.fields, shown.fields, strict=True):
         left, top, w, h = spec.bbox_frac
         x, y, w, h = int(left * width), int(top * height), int(w * width), int(h * height)
         text, confidence, tier = "", 0.02, "check"
@@ -113,7 +128,7 @@ def extract_fields(form_id: str, template_id: str, image: Image.Image | None) ->
                 "field_id": spec.field_id,
                 "label": spec.label,
                 "field_type": spec.field_type,
-                "bbox": [x, y, w, h],
+                "bbox": [int(v * s) for v, s in zip(display.bbox_frac, (width, height, width, height), strict=True)],
                 "extracted": text,
                 "normalized": normalize_value(text, spec.field_type),
                 "confidence": float(max(0.02, min(0.99, confidence))),

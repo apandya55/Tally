@@ -11,12 +11,12 @@ const exported: [label: string, value: string, was?: string][] = [
 
 /** Tally vs two other engines on 2,000 number crops. The intervals resample writers. */
 const bars: [name: string, value: number, low: number, high: number, lead?: boolean][] = [
-  ['Tally', 90.0, 88.1, 91.6, true], ['Apple Vision', 69.8, 66.9, 72.5], ['Tesseract', 11.3, 9.7, 13.0],
+  ['Tally', 91.3, 89.5, 92.9, true], ['Apple Vision', 69.8, 66.9, 72.5], ['Tesseract', 11.3, 9.7, 13.0],
 ];
 
 const faqs = [
   ['Where is my data processed?', 'Built-in OCR runs on your computer. If you configure a separate OCR command, check where it sends data.'],
-  ['How accurate is it?', 'Tally read 90.0% of cropped number fields exactly. On simulated scans and photos of whole forms, it read about 78% of number fields and 57% of names and words exactly.'],
+  ['How accurate is it?', 'Tally read 91.3% of cropped number fields exactly. On simulated scans and photos of whole forms, it read about 87% of number fields and 71% of names and words exactly.'],
   ['Can I use my own form?', 'Yes. Add a blank PDF or scan of it in the workspace, check the suggested fields, and save. Forms with several pages need one layout per page.'],
   ['What if the handwriting is hard to read?', 'Correct the value, mark it blank or illegible, or undo your last decision. A person sees every value beside its handwriting before export.'],
   ['What files and computers are supported?', 'Install Tally on macOS or Linux. It accepts PDF, PNG, JPG, and WebP files up to 15 MB each.'],
@@ -24,7 +24,7 @@ const faqs = [
   ['What happens to my scans after review?', 'Tally removes uploaded scans when review is complete. Reviewed values stay in the local workspace until you delete the batch.'],
 ] as const;
 
-const wrongSquares = Array.from({ length: 27 }, (_, index) => 246 + index * 6);
+const wrongSquares = Array.from({ length: 12 }, (_, index) => 120 + index * 6);
 
 export default function HomePage() {
   return <MarketingSite>
@@ -51,9 +51,9 @@ export default function HomePage() {
       <section className="landing-section" aria-labelledby="results-title">
         <div className="results-split">
           <div className="results-main">
-            <h2 id="results-title">90% of cropped number fields read exactly</h2>
+            <h2 id="results-title">91% of cropped number fields read exactly</h2>
             <p className="muted">2,000 cropped number fields from 226 held-out NIST writers and held-out printed prompt slots.</p>
-            <div className="bars" role="img" aria-label="Number fields read exactly: Tally 90.0%, Apple Vision 69.8%, Tesseract 11.3%">
+            <div className="bars" role="img" aria-label="Number fields read exactly: Tally 91.3%, Apple Vision 69.8%, Tesseract 11.3%">
               {bars.map(([name, value, low, high, lead]) => <div className="bar-row" key={name} aria-hidden="true">
                 <span className="bar-name">{name}</span>
                 <span className="track">
@@ -63,21 +63,21 @@ export default function HomePage() {
                 </span>
               </div>)}
             </div>
-            <p className="results-note">Brackets show the 95% interval when resampling writers. On simulated scans and photos of whole forms, Tally read about 78% of number fields and 57% of names and words exactly. Review time has yet to be measured. <a href={BENCHMARK_URL}>Read the benchmark</a></p>
+            <p className="results-note">Brackets show the 95% interval when resampling writers. On simulated scans and photos of whole forms, Tally read about 87% of number fields and 71% of names and words exactly. Review time has yet to be measured. <a href={BENCHMARK_URL}>Read the benchmark</a></p>
             <dl className="results-facts">
-              <dt>93%</dt><dd>of number errors were in the least-trusted third</dd>
-              <dt>8.2</dt><dd>review actions per form, down from 15</dd>
+              <dt>95%</dt><dd>of number errors were in the least-trusted third</dd>
+              <dt>7.8</dt><dd>review actions per form, down from 15</dd>
             </dl>
           </div>
           <div className="results-dots">
-            <svg viewBox="0 0 425 329" role="img" aria-label="3,902 squares, 27 of them red, for the values in quick check that were wrong">
+            <svg viewBox="0 0 425 347" role="img" aria-label="4,079 squares, 12 of them red, for the values in quick check that were wrong">
               <defs><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#c3cbd3" /></pattern></defs>
-              <rect width="426" height="324" fill="url(#dots)" />
-              <rect y="324" width="246" height="5" fill="url(#dots)" />
-              {wrongSquares.map(x => <rect key={x} x={x} y="324" width="4" height="4" fill="#a3261d" />)}
+              <rect width="426" height="342" fill="url(#dots)" />
+              <rect y="342" width="120" height="5" fill="url(#dots)" />
+              {wrongSquares.map(x => <rect key={x} x={x} y="342" width="4" height="4" fill="#a3261d" />)}
             </svg>
-            <h3>27 of 3,902 quick-check values were wrong</h3>
-            <p className="muted">The red squares at the end. That count includes checkboxes and blanks. For numbers alone, 98.3% were correct.</p>
+            <h3>12 of 4,079 quick-check values were wrong</h3>
+            <p className="muted">The red squares at the end. That count includes checkboxes and blanks. For numbers alone, 99.4% were correct.</p>
           </div>
         </div>
       </section>

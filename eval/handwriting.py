@@ -160,6 +160,34 @@ def beam_search(logp: np.ndarray, width: int = 12) -> list[tuple[str, float]]:
     return [("".join(CHARSET[c - 1] for c in prefix), float(add(*scores))) for prefix, scores in beams.items()]
 
 
+def ctc_score(logp: np.ndarray, text: str) -> float:
+    """Log probability the network gives one exact string (CTC forward algorithm)."""
+    try:
+        labels = [CHARSET.index(c) + 1 for c in text]
+    except ValueError:
+        return -math.inf
+    if not labels:
+        return float(logp[:, BLANK].sum())
+    states = [BLANK]
+    for label in labels:
+        states += [label, BLANK]
+    size, steps = len(states), len(logp)
+    if steps < len(labels):
+        return -math.inf
+    symbols = np.array(states)
+    # A state may skip the blank before it when the label differs from two states back.
+    skip = np.zeros(size, dtype=bool)
+    skip[2:] = (symbols[2:] != BLANK) & (symbols[2:] != symbols[:-2])
+    alpha = np.full(size, -np.inf)
+    alpha[0], alpha[1] = logp[0, BLANK], logp[0, labels[0]]
+    for t in range(1, steps):
+        stay = alpha
+        step = np.concatenate([[-np.inf], alpha[:-1]])
+        jump = np.where(skip, np.concatenate([[-np.inf, -np.inf], alpha[:-2]]), -np.inf)
+        alpha = np.logaddexp(np.logaddexp(stay, step), jump) + logp[t, symbols]
+    return float(np.logaddexp(alpha[-1], alpha[-2]))
+
+
 def well_formed(text: str, field_type: str) -> bool:
     """Whether a reading has the shape this field requires."""
     digits = re.sub(r"\D", "", text)
@@ -206,7 +234,12 @@ class HandwritingModel:
             out = self._net.forward()
         return out[0, :, 0, :].T  # time x classes
 
-    def read(self, gray: np.ndarray, field_type: str) -> tuple[str, dict[str, float]]:
+    def read(self, gray: np.ndarray, field_type: str, vision: list[str] | None = None) -> tuple[str, dict[str, float]]:
+        """Read a field. vision is Apple Vision's reading first, then its other candidates.
+
+        Every option is scored by this network, so Vision can win only where the
+        handwriting supports it, and the network can overrule Vision where it doesnt.
+        """
         line = normalize_line(gray)
         if line is None:
             return "", {}
@@ -217,13 +250,66 @@ class HandwritingModel:
             logits = np.where(mask[None], logits, -1e4)
         logp = log_softmax(logits)
         bonus = SHAPE_BONUS.get(field_type, 0.0)
-        beams = sorted(beam_search(logp), key=lambda b: -(b[1] + bonus * well_formed(b[0], field_type)))
-        text, best = beams[0]
-        rest = [b[1] + bonus * well_formed(b[0], field_type) for b in beams[1:]]
-        second = max(rest) - bonus * well_formed(text, field_type) if rest else best - 20
+        raw: dict[str, float] = {}
+        score: dict[str, float] = {}
+        for text, value in beam_search(logp):
+            raw[text], score[text] = value, value + bonus * well_formed(text, field_type)
+        for rank, option in enumerate(vision or []):
+            text = vision_option(option, field_type)
+            extra = VISION_BONUS[field_type in ALLOWED][min(rank, 1)]
+            if not text or extra is None:
+                continue
+            value = max(ctc_score(logp, v) for v in ({text} if mask is not None else spellings(text)))
+            total = value + bonus * well_formed(text, field_type) + extra
+            if total > score.get(text, -math.inf):
+                raw[text], score[text] = value, total
+        if field_type not in ALLOWED and field_type != "name":  # names are often not words
+            for text in score:
+                score[text] += DICTIONARY_BONUS * known_words(text)
+        ranked = sorted(score, key=lambda t: -score[t])
+        text = ranked[0]
+        second = score[ranked[1]] if len(ranked) > 1 else score[text] - 20
         # How much probability the unrestricted model gives allowed characters.
         fit = float(np.exp(free[:, mask]).sum(axis=1).min()) if mask is not None else 1.0
-        return text, {"logp": best, "margin": best - second, "fit": fit, "length": float(len(text))}
+        return text, {"logp": raw[text], "margin": score[text] - second, "fit": fit, "length": float(len(text))}
+
+
+# Score added to Apple Vision's reading (first) and to its other candidates (second),
+# for number fields (True) and words (False). Chosen on calibration pages.
+VISION_BONUS = {True: (3.0, None), False: (5.0, 3.0)}
+# Score for a reading made of dictionary words, scaled by the share that are.
+DICTIONARY_BONUS = 4.0
+DICTIONARY = Path("/usr/share/dict/words")
+
+
+@lru_cache(maxsize=1)
+def dictionary() -> frozenset[str]:
+    """English words from the system list. Without one, no reading gets the bonus."""
+    try:
+        return frozenset(word.lower() for word in DICTIONARY.read_text().split())
+    except OSError:
+        return frozenset()
+
+
+def known_words(text: str) -> float:
+    words = re.findall(r"[A-Za-z]+", text)
+    return sum(w.lower() in dictionary() for w in words) / len(words) if words else 0.0
+
+
+def vision_option(text: str, field_type: str) -> str:
+    """Vision's text cut down to what this field can hold."""
+    text = " ".join((text or "").split())
+    letters = ALLOWED.get(field_type)
+    if letters is None:
+        return "".join(c for c in text if c in CHARSET)
+    if " " not in letters:
+        text = text.replace(" ", "")
+    return "".join(c for c in text if c in letters).strip()
+
+
+def spellings(text: str) -> set[str]:
+    """Handwriting rarely shows case clearly, so score the likeliest casings."""
+    return {text, text.lower(), text.upper(), text.title(), text.capitalize()}
 
 
 @lru_cache(maxsize=1)

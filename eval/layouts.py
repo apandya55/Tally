@@ -173,9 +173,65 @@ def _read(identity: str) -> CustomLayout | None:
     return layout
 
 
+# Built-in layouts are read the way added ones are: aligned to their blank page by
+# its printed words and rules, with the blank's ink removed from each field. Their
+# blanks ship with the app (tools/make_reader_blanks.py draws them).
+BUILT_IN_BLANKS = ROOT / "eval" / "models" / "blanks"
+READER_PREFIX = "built-in:"
+
+
+def built_in_fields(template: FormTemplate) -> list[FieldSpec]:
+    """A built-in layout's fields as someone adding it would box them.
+
+    Checkboxes are boxed tightly around the printed square instead of the whole row.
+    """
+    width, height = template.image_size
+    fields = []
+    for spec in template.fields:
+        x, y, w, h = spec.bbox_frac
+        if spec.field_type == "checkbox":
+            top, size = int(y * height), min(int(h * height) - 4, 18)
+            x, y, w, h = (int(x * width) + 2) / width, (top + (int(h * height) - size) // 2) / height, size / width, size / height
+        fields.append(FieldSpec(spec.field_id, spec.label, spec.field_type, (x, y, w, h)))
+    return fields
+
+
+_readers: dict[str, CustomLayout | None] = {}
+
+
+def built_in_reader(template_id: str) -> CustomLayout | None:
+    """The added-layout version of a built-in layout, or None without its blank."""
+    with _lock:
+        if template_id not in _readers:
+            path = BUILT_IN_BLANKS / f"{template_id}.png"
+            template = TEMPLATES.get(template_id)
+            reader = None
+            if template and path.is_file():
+                with Image.open(path) as image:
+                    blank = image.convert("L")
+                reader = CustomLayout(
+                    template_id=READER_PREFIX + template_id,
+                    title=template.title,
+                    image_size=template.image_size,
+                    fields=built_in_fields(template),
+                    folder=BUILT_IN_BLANKS,
+                    quick_check=True,
+                    _blank=blank,
+                )
+            _readers[template_id] = reader
+        return _readers[template_id]
+
+
+def reading_id(template_id: str) -> str:
+    """The layout id that alignment and reading should use for a batch's layout."""
+    return READER_PREFIX + template_id if built_in_reader(template_id) else template_id
+
+
 def find(template_id: str) -> FormTemplate | None:
     if template_id in TEMPLATES:
         return TEMPLATES[template_id]
+    if (template_id or "").startswith(READER_PREFIX):
+        return built_in_reader(template_id[len(READER_PREFIX) :])
     return _read(template_id) if _ID.fullmatch(template_id or "") else None
 
 

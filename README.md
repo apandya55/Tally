@@ -55,7 +55,7 @@ Vercel hosts the marketing site, documentation pages, and browser demo. To use `
 
 ## Handwriting recognition
 
-On 2,000 cropped number fields from NIST (`hsf_4`, prompts 75 to 99), Tally read 90.0% exactly, compared with 69.8% for Apple Vision and 11.3% for Tesseract. On 500 simulated full pages with Apple Vision enabled, it read 77.8% of number fields and 56.7% of word fields exactly; in quick check, 99.3% of values (3,875 of 3,902) were correct. Names and free text are harder, especially on low-resolution scans. The [benchmark notes](docs/BENCHMARK.md) describe the datasets, calibration, and limits.
+On 2,000 cropped number fields from NIST (`hsf_4`, prompts 75 to 99), Tally read 91.3% exactly, compared with 69.8% for Apple Vision and 11.3% for Tesseract. On 500 simulated full pages with Apple Vision enabled, it read 87.4% of number fields and 71.3% of word fields exactly; in quick check, 99.7% of values (4,067 of 4,079) were correct. Names and free text are harder, especially on low-resolution scans. The [benchmark notes](docs/BENCHMARK.md) describe the datasets, calibration, and limits.
 
 See the [architecture notes](docs/ARCHITECTURE.md) for the OCR pipeline, [the changelog](CHANGELOG.md) for release history, and the [development guide](CONTRIBUTING.md) to work on the app.
 

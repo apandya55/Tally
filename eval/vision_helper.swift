@@ -16,6 +16,31 @@ let wordTypes: Set<String> = [
     "name", "address", "city", "event_name", "frequency", "distance", "free_text", "yes_no",
 ]
 
+// Handwriting is often split into several segments. Read them in order: rows top
+// to bottom, then left to right.
+func ordered(_ results: [VNRecognizedTextObservation]) -> [VNRecognizedTextObservation] {
+    results.sorted { left, right in
+        let leftRow = ((1 - left.boundingBox.midY) * 2).rounded(), rightRow = ((1 - right.boundingBox.midY) * 2).rounded()
+        return leftRow == rightRow ? left.boundingBox.minX < right.boundingBox.minX : leftRow < rightRow
+    }
+}
+
+// The best joined readings: every segment's top choice first, then one segment
+// at a time swapped for one of its alternatives.
+func joined(_ results: [VNRecognizedTextObservation], top: Int) -> [String] {
+    let options = ordered(results).map { $0.topCandidates(top).map { $0.string } }.filter { !$0.isEmpty }
+    let best = options.map { $0[0] }
+    var out = [best.joined(separator: " ")]
+    for (index, choices) in options.enumerated() {
+        for choice in choices.dropFirst() {
+            var row = best
+            row[index] = choice
+            out.append(row.joined(separator: " "))
+        }
+    }
+    return out
+}
+
 while let line = readLine() {
     guard let bytes = line.data(using: .utf8),
           let request = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
@@ -51,17 +76,24 @@ while let line = readLine() {
             emit(["words": words])
             continue
         }
-        // Handwriting is often split into several segments. Join them in reading
-        // order (rows top to bottom, then left to right) instead of keeping one.
-        let segments = (ocr.results ?? []).compactMap { observation in
-            observation.topCandidates(1).first.map { (observation.boundingBox, $0) }
-        }.sorted { left, right in
-            let leftRow = ((1 - left.0.midY) * 2).rounded(), rightRow = ((1 - right.0.midY) * 2).rounded()
-            return leftRow == rightRow ? left.0.minX < right.0.minX : leftRow < rightRow
+        let text = joined(ocr.results ?? [], top: 1).first ?? ""
+        let confidence = ordered(ocr.results ?? []).compactMap { $0.topCandidates(1).first.map { Double($0.confidence) } }.min() ?? 0.0
+        var answer: [String: Any] = ["text": text, "confidence": confidence]
+        // Other readings, so Tally's own recognizer can choose among them. A second
+        // pass flips language correction, which helps names and hurts sentences.
+        if request["candidates"] as? Bool == true {
+            var found = joined(ocr.results ?? [], top: 4)
+            let other = VNRecognizeTextRequest()
+            other.recognitionLevel = .accurate
+            other.usesLanguageCorrection = !ocr.usesLanguageCorrection
+            other.recognitionLanguages = ["en-US"]
+            if (try? VNImageRequestHandler(cgImage: image).perform([other])) != nil {
+                found += joined(other.results ?? [], top: 4)
+            }
+            var seen = Set<String>()
+            answer["candidates"] = found.filter { !$0.isEmpty && seen.insert($0).inserted }
         }
-        let text = segments.map { $0.1.string }.joined(separator: " ")
-        let confidence = segments.map { Double($0.1.confidence) }.min() ?? 0.0
-        emit(["text": text, "confidence": confidence])
+        emit(answer)
     } catch {
         emit([:])
     }

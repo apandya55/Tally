@@ -207,6 +207,7 @@ def _candidates(cv2, detector, norm, gray, reference, size):
 
 
 def align_to_template(image: Image.Image, template_id: str) -> Alignment:
+    template_id = layouts.reading_id(template_id)
     template = layouts.find(template_id)
     if template is None:
         return Alignment(image, False, note="This form's layout was removed, so its answers could not be located.")

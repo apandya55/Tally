@@ -16,7 +16,7 @@ import select
 import shlex
 import subprocess
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -34,6 +34,7 @@ class Prediction:
     confidence: float = 0.0
     available: bool = True
     note: str = ""
+    candidates: list[str] = field(default_factory=list)  # other readings, best first
 
 
 class OCREngine:
@@ -180,13 +181,15 @@ class AppleVisionEngine(OCREngine):
             raise RuntimeError("Vision helper stopped")
         return json.loads(line)
 
-    def predict(self, image: Image.Image, field_type: str = "free_text") -> Prediction:
+    def predict(self, image: Image.Image, field_type: str = "free_text", candidates: bool = False) -> Prediction:
         if not self.command:
             return Prediction(self.name, available=False, note="Apple Vision helper is not configured locally.")
         if image.height and image.height < self.min_height:
             factor = min(3, -(-self.min_height // image.height))
             image = image.resize((image.width * factor, image.height * factor), Image.Resampling.LANCZOS)
         payload = _image_payload(image, field_type)
+        if candidates:
+            payload = json.dumps({**json.loads(payload), "candidates": True})
         with self._lock:
             if not self.available:
                 self._start()
@@ -194,7 +197,8 @@ class AppleVisionEngine(OCREngine):
                 return Prediction(self.name, available=False, note="Apple Vision helper could not start.")
             try:
                 row = self._ask(payload)
-                return Prediction(self.name, str(row.get("text", "")), float(row.get("confidence", 0)))
+                others = [str(c) for c in row.get("candidates") or []]
+                return Prediction(self.name, str(row.get("text", "")), float(row.get("confidence", 0)), candidates=others)
             except Exception as exc:
                 # A late answer cant become the next field's answer.
                 self.process.kill()

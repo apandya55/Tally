@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Better handwriting reading. On the held-out whole-form test, exact matches rose from 77.8% to 87.4% for number fields and from 56.7% to 71.3% for word fields.
+  - A larger recognizer (6.4M parameters, up from 2M), trained with blur, folds, stains, and faded contrast like cheap scanners produce. Cropped NIST numbers: 90.0% to 91.3%.
+  - Apple Vision and the recognizer check each other: Vision proposes readings and the recognizer scores them against the ink.
+  - Built-in layouts align and read through the added-layout path. No test page failed to align, down from 20 of 500.
+  - Fields are read with a little margin below the box.
 - Added layouts: upload a blank copy of any one-page form, check the suggested fields, and read filled copies. Layouts are JSON files you can edit, export, and import.
 
 ## 0.4.0

@@ -57,21 +57,27 @@ class Block(nn.Module):
 
 
 class Recognizer(nn.Module):
-    def __init__(self, classes: int, drop: float = 0.15):
+    """wide scales every channel count; blocks is how many dilated context blocks follow the stem.
+
+    The defaults are the published 2M-parameter model. Every layer stays importable by OpenCV.
+    """
+
+    def __init__(self, classes: int, drop: float = 0.15, wide: float = 1.0, blocks: int = 3):
         super().__init__()
 
         def conv(a, b, k=3, s=1):
             return [nn.Conv2d(a, b, k, stride=s, padding=k // 2, bias=False), nn.BatchNorm2d(b), nn.ReLU()]
 
+        c = [round(v * wide) for v in (24, 32, 64, 128, 192, 256)]
         self.stem = nn.Sequential(
-            *conv(1, 24), *conv(24, 32), nn.MaxPool2d(2, 2),            # 20 x W/2
-            *conv(32, 64), *conv(64, 64), nn.MaxPool2d(2, 2),           # 10 x W/4
-            *conv(64, 128), *conv(128, 128), nn.MaxPool2d((2, 1), (2, 1)),  # 5 x W/4
-            *conv(128, 192), nn.Dropout(drop),
-            nn.Conv2d(192, 256, (5, 3), padding=(0, 1), bias=False), nn.BatchNorm2d(256), nn.ReLU(),  # 1 x W/4
+            *conv(1, c[0]), *conv(c[0], c[1]), nn.MaxPool2d(2, 2),            # 20 x W/2
+            *conv(c[1], c[2]), *conv(c[2], c[2]), nn.MaxPool2d(2, 2),         # 10 x W/4
+            *conv(c[2], c[3]), *conv(c[3], c[3]), nn.MaxPool2d((2, 1), (2, 1)),  # 5 x W/4
+            *conv(c[3], c[4]), nn.Dropout(drop),
+            nn.Conv2d(c[4], c[5], (5, 3), padding=(0, 1), bias=False), nn.BatchNorm2d(c[5]), nn.ReLU(),  # 1 x W/4
         )
-        self.context = nn.Sequential(Block(256, 1, drop), Block(256, 2, drop), Block(256, 4, drop))
-        self.head = nn.Conv2d(256, classes, 1)
+        self.context = nn.Sequential(*(Block(c[5], (1, 2, 4, 8)[i % 4] if blocks > 3 else 2**i, drop) for i in range(blocks)))
+        self.head = nn.Conv2d(c[5], classes, 1)
 
     def forward(self, x):
         y = self.head(self.context(self.stem(x)))
@@ -135,14 +141,26 @@ def degrade(strip: np.ndarray, r: random.Random) -> np.ndarray:
     paper = r.uniform(170, 255)
     shade = np.linspace(1.0, r.uniform(0.75, 1.0), w, dtype=np.float32)[None]
     page = paper * shade * (1 - ink * (g.astype(np.float32) / 255))
-    factor = r.choice([1.0, 1.0, 1.5, 2.0, 2.0, 2.6, 3.0])
+    if r.random() < 0.2:  # a fold or crease crossing the field
+        for _ in range(r.randint(1, 2)):
+            x0, x1 = r.uniform(-0.3, 1.3) * w, r.uniform(-0.3, 1.3) * w
+            cv2.line(page, (round(x0), 0), (round(x1), h), float(paper * r.uniform(0.55, 0.9)), r.randint(1, 4))
+    if r.random() < 0.12:  # a stain or shadow
+        mask = np.zeros_like(page)
+        cv2.circle(mask, (r.randint(0, w), r.randint(0, h)), r.randint(h // 4, h), 1.0, -1)
+        page = page * (1 - cv2.GaussianBlur(mask, (0, 0), h / 6) * r.uniform(0.1, 0.35))
+    factor = r.choice([1.0, 1.0, 1.5, 2.0, 2.0, 2.6, 3.0, 3.0])
     if factor > 1:
         page = cv2.resize(page, (max(16, round(w / factor)), max(16, round(h / factor))), interpolation=cv2.INTER_AREA)
     if r.random() < 0.6:
-        page = cv2.GaussianBlur(page, (0, 0), r.uniform(0.3, 1.1))
+        # Some cheap scanners blur by two or more pixels even at 100 DPI.
+        sigma = r.uniform(1.0, 2.5) if factor >= 2.6 and r.random() < 0.45 else r.uniform(0.3, 1.1)
+        page = cv2.GaussianBlur(page, (0, 0), sigma)
+    if r.random() < 0.35:  # washed-out contrast
+        page = page * r.uniform(0.65, 0.9) + r.uniform(10, 40)
     page = page + np.random.default_rng(r.getrandbits(32)).normal(0, r.uniform(0, 7), page.shape)
     if r.random() < 0.4:
-        ok, data = cv2.imencode(".jpg", np.clip(page, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, r.randint(35, 90)])
+        ok, data = cv2.imencode(".jpg", np.clip(page, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, r.randint(30, 90)])
         page = cv2.imdecode(data, cv2.IMREAD_GRAYSCALE)
     return np.clip(page, 0, 255).astype(np.uint8)
 
@@ -304,8 +322,13 @@ def main():
     parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--lr", type=float, default=2e-3)
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--wide", type=float, default=1.0, help="channel multiplier (1.0 is the published model)")
+    parser.add_argument("--blocks", type=int, default=3, help="dilated context blocks")
+    parser.add_argument("--save", type=Path, help="checkpoint folder (default: --fields)")
     args = parser.parse_args()
     torch.manual_seed(0)
+    save = args.save or args.fields
+    save.mkdir(parents=True, exist_ok=True)
     records = [json.loads(line) for line in (args.fields / "fields.jsonl").read_text().splitlines()]
     train = [r for r in records if r["partition"] in TRAIN]
     calibration = [r for r in records if r["partition"] == "hsf_4" and int(r["writer"][-2:]) < 75 and r["row"]]
@@ -317,7 +340,7 @@ def main():
     loader = iter(DataLoader(TrainingBatches(train, args.fields / "img", composer), batch_size=None, num_workers=args.workers))
     valid = DataLoader(Fields(check, args.fields / "img"), batch_size=64, collate_fn=collate)
     device = "mps" if torch.backends.mps.is_available() else "cpu"
-    model = Recognizer(len(CHARSET) + 1).to(device)
+    model = Recognizer(len(CHARSET) + 1, wide=args.wide, blocks=args.blocks).to(device)
     if args.resume:
         model.load_state_dict(torch.load(args.resume, map_location=device))
     print("parameters", sum(p.numel() for p in model.parameters()), device, flush=True)
@@ -346,11 +369,11 @@ def main():
         if device == "mps":
             torch.mps.empty_cache()
         print(f"epoch {epoch} loss {running / (step + 1):.4f} calibration exact {accuracy:.4f} {time.time() - started:.0f}s", flush=True)
-        torch.save(model.state_dict(), args.fields / "last.pt")
+        torch.save(model.state_dict(), save / "last.pt")
         if accuracy >= best:
             best = accuracy
-            torch.save(model.state_dict(), args.fields / "best.pt")
-    model.load_state_dict(torch.load(args.fields / "best.pt", map_location="cpu"))
+            torch.save(model.state_dict(), save / "best.pt")
+    model.load_state_dict(torch.load(save / "best.pt", map_location="cpu"))
     model.cpu().eval()
     export(model, args.out / "handwriting.onnx")
     print("best calibration", best, "exported", args.out / "handwriting.onnx")

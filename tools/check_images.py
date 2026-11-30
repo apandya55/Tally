@@ -2,8 +2,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Generated practice forms.
-allowed = {Path("samples")}
+# Generated practice forms, and the unfilled built-in forms the app reads against.
+allowed = {Path("samples"), Path("eval/models/blanks")}
 suffixes = {".png", ".jpg", ".jpeg", ".webp", ".heic"}
 # Approved branding and demo crops with made-up answers, never real forms.
 public_assets = {Path("frontend/public") / name for name in (
