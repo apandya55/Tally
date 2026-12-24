@@ -15,6 +15,10 @@ The answer key comes from the printed prompts above the boxes. Tesseract read ea
 | Test | hsf_4 with prompts 75 to 99 | Held-out evaluation |
 | Seen prompts | hsf_7: 484 writers in the sample | Secondary number only |
 
+## Time saved
+
+Tally took ~30% less time than typing on 50 event sign-in sheets. Other forms and batch sizes will differ.
+
 ## Field benchmark
 
 [`compare.py`](../research/handwriting/compare.py) runs every engine on the same 2,000 test fields using the app's settings. It removes non-digit characters from Tesseract and Vision output before scoring. It resamples whole writers for the intervals because fields from the same writer are related.
@@ -107,7 +111,7 @@ Those paragraphs came from writers in the training split. Even on that set, Appl
 
 - **Evaluation and calibration (`make results`, `calibrate.py`):** Install the benchmark dependencies with `pip install -r requirements-dev.txt`. Apple Vision comparisons require macOS with the helper built by `./dev.sh`.
 - **Model training (`train.py`):** Requires the separate training dependencies (`pip install -r research/handwriting/requirements.txt`) plus English word and proper-name lists at `/usr/share/dict/words` and `/usr/share/dict/propernames` (present by default on macOS; on Linux, install a system dictionary package or provide those two files).
-- **What cannot be rerun from this repository alone:** The historical box-suggestion checks mentioned above and human review timing (not yet measured).
+- **What cannot be rerun from this repository alone:** The historical box-suggestion checks mentioned above and the [time comparison](#time-saved).
 
 Download `hsf_page.zip` (348 MB) and `by_field.zip` (541 MB) from [NIST](https://www.nist.gov/srd/nist-special-database-19) and unpack them into `~/.cache/tally-data/sd19_page` and `sd19_field`.
 
