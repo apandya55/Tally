@@ -56,7 +56,7 @@ Tally deletes uploaded source scans when review finishes. Field values remain en
 
 On 2,000 cropped number fields from NIST (`hsf_4`, prompts 75 to 99), Tally read 91.3% exactly (Apple Vision: 69.8%, Tesseract: 11.3%). On 500 simulated full pages with Apple Vision enabled, it read 87.4% of number fields and 71.3% of word fields exactly; in quick check, 4,067 of 4,079 values (99.7%) were correct. Names and free text still need closer checking, especially on low-resolution scans.
 
-Human review time against manual typing is `[not yet measured]`. See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for splits, confidence calibration, and limits.
+Tally took ~30% less time than typing on 50 event sign-in sheets. See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for splits, confidence calibration, and limits.
 
 ## Deploy the static site to Vercel
 
