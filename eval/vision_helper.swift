@@ -56,7 +56,9 @@ while let line = readLine() {
     ocr.usesLanguageCorrection = wordTypes.contains(request["field_type"] as? String ?? "")
     ocr.recognitionLanguages = ["en-US"]
     do {
-        try VNImageRequestHandler(cgImage: image).perform([ocr])
+        // One handler for both passes, so the picture is prepared once.
+        let handler = VNImageRequestHandler(cgImage: image)
+        try handler.perform([ocr])
         // A blank form needs each printed word and where it is.
         if request["words"] as? Bool == true {
             var words: [[Any]] = []
@@ -87,7 +89,7 @@ while let line = readLine() {
             other.recognitionLevel = .accurate
             other.usesLanguageCorrection = !ocr.usesLanguageCorrection
             other.recognitionLanguages = ["en-US"]
-            if (try? VNImageRequestHandler(cgImage: image).perform([other])) != nil {
+            if (try? handler.perform([other])) != nil {
                 found += joined(other.results ?? [], top: 4)
             }
             var seen = Set<String>()

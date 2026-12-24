@@ -268,7 +268,7 @@ class LocalVLMEngine(OCREngine):
 
 def _image_payload(image: Image.Image, field_type: str) -> str:
     buffer = io.BytesIO()
-    image.convert("RGB").save(buffer, format="PNG")
+    image.convert("RGB").save(buffer, format="PNG", compress_level=1)  # it only goes down a pipe
     return json.dumps({"image": base64.b64encode(buffer.getvalue()).decode(), "field_type": field_type})
 
 
