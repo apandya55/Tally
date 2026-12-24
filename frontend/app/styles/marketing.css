@@ -29,18 +29,20 @@
 .flow-card { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
 .flow-paper img { display: block; width: 100%; height: auto; padding: 8px 8px 0; }
 .flow-checks { display: grid; grid-template-rows: repeat(3, 1fr); padding: 0; list-style: none; }
-.flow-checks li { display: grid; grid-template-columns: minmax(0, 1fr) 104px; grid-template-rows: auto auto; gap: 4px 16px; align-content: center; align-items: center; padding: 0 16px; border-top: 1px solid var(--rule); }
+.flow-checks li { display: grid; grid-template-columns: minmax(0, 1fr) 124px; grid-template-rows: auto auto; gap: 4px 16px; align-content: center; align-items: center; padding: 0 16px; border-top: 1px solid var(--rule); }
 .flow-checks li:first-child { border-top: 0; }
 .flow-checks li.wrong { background: var(--pen-wash); }
 .flow-label { grid-column: 1 / -1; color: var(--pencil); font-size: 13px; }
 .flow-checks img { width: auto; max-width: 100%; height: 40px; object-fit: contain; object-position: left; mix-blend-mode: multiply; }
-.flow-read { display: grid; font: 500 17px / 1.4 var(--mono); letter-spacing: -.03em; }
+.flow-read { display: grid; font: 500 17px / 1.4 var(--mono); letter-spacing: -.05em; white-space: nowrap; }
 .flow-read strong { font-weight: 500; }
 .flow-read s { color: var(--pencil); font-size: 14px; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
 .wrong .flow-read strong { color: var(--pen); font-weight: 600; }
 .flow-sheet table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
 .flow-sheet :is(th, td) { overflow: hidden; padding: 0 8px; border: solid var(--rule); border-width: 0 0 1px 1px; text-align: left; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
 .flow-sheet tr > :first-child { width: 32px; padding: 0; border-left: 0; background: #f2f4f6; color: var(--pencil); text-align: center; }
+/* Room for a street address */
+.flow-sheet thead tr:first-child td:nth-child(3) { width: 42%; }
 .flow-sheet tbody tr:last-child > * { border-bottom: 0; }
 .flow-sheet thead tr:first-child td { height: 28px; background: #f2f4f6; color: var(--pencil); text-align: center; }
 .flow-sheet thead th:not(:first-child) { font-weight: 600; }
@@ -138,14 +140,20 @@
 .install-note { padding-top: 8px; color: var(--pencil); font-size: 14px; }
 .ruled { min-height: 42px; padding: 11px 0 6px; border-bottom: 1px solid var(--line); font: 500 16px / 1.5 var(--mono); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .install-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; padding-bottom: 8px; }
+.install-commands-note { padding-bottom: 14px; color: var(--pencil); font-size: 15px; }
 .steps { margin: 0; padding: 0; font: inherit; display: grid; gap: 12px; white-space: normal; }
 .step { display: grid; grid-template-columns: 152px minmax(0, 1fr); gap: 0 16px; }
 .install .step + .step { margin-top: 12px; }
 .step-label { padding-top: 13px; }
 .step-lines { display: grid; min-width: 0; }
 .cmd-line { display: block; white-space: pre-wrap; }
+.install-source > summary { min-height: 44px; padding-block: 10px; font-weight: 600; cursor: pointer; }
 .install-again { padding-top: 36px; padding-bottom: 12px; }
 .install-more { padding-top: 28px; font-size: 15px; }
+.install-pilot { display: grid; justify-items: start; gap: 10px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+.install-download { display: grid; justify-items: start; gap: 10px; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.install-download:has(+ .install-pilot) { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.install-download p, .install-pilot p { max-width: 56ch; color: var(--pencil); font-size: 15px; }
 
 /* Questions people keep asking */
 .faq-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px 32px; padding-bottom: 32px; }

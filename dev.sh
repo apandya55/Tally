@@ -43,7 +43,11 @@ error() { echo -e "${RED}Error:${NC} $1"; exit 1; }
 
 # Check Python version
 if ! command -v python3 &>/dev/null; then
-    error "python3 not found. Install Python 3.12+"
+    if [[ "$OSTYPE" == "darwin"* ]]; then
+        error "python3 not found. Install Python 3.12+ with: brew install python@3.12 (or download it from https://www.python.org/downloads/)."
+    else
+        error "python3 not found. Install Python 3.12+ with: sudo apt-get install python3 python3-venv"
+    fi
 fi
 
 if ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)'; then
@@ -65,7 +69,14 @@ fi
 # Setup venv if needed
 if [[ ! -x "$VENV_DIR/bin/python" ]]; then
     log "Creating virtual environment..."
-    python3 -m venv "$VENV_DIR"
+    if ! python3 -m venv "$VENV_DIR"; then
+        error "Could not create Python virtual environment. On Ubuntu or Debian, install python3-venv with: sudo apt-get install python3-venv"
+    fi
+fi
+
+# Check bundled handwriting model
+if [[ ! -f "$ROOT_DIR/eval/models/handwriting.onnx" ]]; then
+    warn "Handwriting model file eval/models/handwriting.onnx is missing. Tally will fall back to Apple Vision or Tesseract when available."
 fi
 
 # Install Python deps
@@ -119,6 +130,10 @@ PORT="${PORT:-8000}"
 
 if [[ ! -f "$ROOT_DIR/frontend/out/app.html" || ! -f "$ROOT_DIR/frontend/out/index.html" || ! -d "$ROOT_DIR/frontend/out/_next/static" ]]; then
     error "Browser files are missing. Install Node.js 20.9+, run (cd frontend && npm ci && npm run build), then run ./dev.sh again. See README.md."
+fi
+
+if ! env HOST="$HOST" PORT="$PORT" "$VENV_DIR/bin/python" -c 'import os, socket; s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind((os.environ["HOST"], int(os.environ["PORT"]))); s.close()' 2>/dev/null; then
+    error "Port ${PORT} is already in use. Close the other program or run: PORT=8010 ./dev.sh"
 fi
 
 log "Setup complete. Starting Tally at http://localhost:${PORT}/app"

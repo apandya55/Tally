@@ -1,0 +1,21 @@
+TALLY
+
+Unzip the download first. On Windows: right-click, Extract All.
+Needs Windows 10 or 11, or a Mac with an Apple chip and macOS 13 or newer.
+
+MAC
+1. Double-click "Start Tally.command". The Mac blocks it because Tally is not signed. Click Done.
+2. Open System Settings > Privacy & Security, scroll down, click Open Anyway.
+3. Double-click the file again and click Open Anyway. Allow folder access if asked.
+Older macOS: right-click the file, choose Open.
+Start Tally then clears the same download warning from Tally's own text reader (bin/tally-vision-helper), so the Mac does not block it separately.
+
+WINDOWS
+1. Double-click "Start Tally" (the .bat file).
+2. If "Windows protected your PC" appears, click More info, then Run anyway. If asked about an unknown publisher, click Run.
+
+FIRST START needs the internet and takes a few minutes. Later starts are quick and work offline.
+
+Your browser opens Tally. Keep the black or white text window open; closing it stops Tally.
+
+YOUR DATA: form images stay on this computer. Saved records live inside this folder, so do not delete or replace it without exporting first.

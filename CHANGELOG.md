@@ -1,7 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
+- Review points out ZIP codes and phone numbers with the wrong number of digits, and never puts them in quick check.
+- On a Mac, the text reader loads when Tally opens instead of on the first form, and a slow first load no longer drops an answer.
+- Photo warnings now name the answers that are cut off, and no longer appear when the whole form is in the picture.
+- iPhone HEIC photos open directly on a Mac.
+- The nine practice forms now use real handwriting from NIST instead of handwriting fonts, with a clean scan, a phone photo and a faint copy of each form.
+- The demo household has believable numbers.
+- Plainer wording while forms are being read, checked and downloaded.
+- Uploading under the wrong form now says so, suggests the layout the pages match, and reads them again without a new upload.
+- Workspace downloads contain only the answers by default. **Add review details** brings back the form number and status columns. API defaults are unchanged.
+- Optional First Name and Last Name columns, beside the name as written.
+- The export screen says how many answers marked illegible are blank in the file.
+- Sign-in sheets: one spreadsheet row per person instead of one very wide row per page. Empty lines are skipped and can be confirmed together during review.
+- Clearer names for table cells on added layouts. Headings printed in two rows are read together ("FNS Yes"), answers stacked beside a line number stay with that person, and a label in its own box no longer gets an answer box drawn over it. Tested on North Carolina's TEFAP-3 mobile distribution sheet (February 2026): all 64 cells for its 8 households are named correctly.
+- A download for people without developer tools: unzip and double-click **Start Tally** (Apple-chip Macs; the Windows launcher is untested on a real PC).
+- **Copy summary** on a finished batch gives the form count, people, corrections, and review time, with no answers.
+- The quick test uses real handwriting from the public NIST collection instead of a computer font.
 - Better handwriting reading. On the held-out whole-form test, exact matches rose from 77.8% to 87.4% for number fields and from 56.7% to 71.3% for word fields.
   - A larger recognizer (6.4M parameters, up from 2M), trained with blur, folds, stains, and faded contrast like cheap scanners produce. Cropped NIST numbers: 90.0% to 91.3%.
   - Apple Vision and the recognizer check each other: Vision proposes readings and the recognizer scores them against the ink.

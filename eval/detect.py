@@ -206,7 +206,7 @@ class _Labels:
     def _blocked(self, x0, x1, box):
         """Another answer sits between the label and this one."""
         return any(
-            o is not box and _overlap(o.y, o.bottom, box.y, box.bottom) > 0.4 and o.x < x1 and o.right > x0 and min(o.right, x1) - max(o.x, x0) > self.u
+            o is not box and not o.covers(box.x + box.w / 2, box.y + box.h / 2) and _overlap(o.y, o.bottom, box.y, box.bottom) > 0.4 and o.x < x1 and o.right > x0 and min(o.right, x1) - max(o.x, x0) > self.u
             for o in self.boxes
         )
 
@@ -248,21 +248,59 @@ class _Labels:
         )
 
 
-def _table_labels(cells: list[Box], headers: list[tuple[Box, str]]) -> None:
+def _column_heading(cell: Box, headers: list[tuple[Box, str]], u: float) -> str:
+    """The printed heading over a table cell, read through headings stacked in two rows."""
+    above = [h for h in headers if h[0].bottom <= cell.y + 4 and _overlap(h[0].x, h[0].right, cell.x, cell.right) > 0.7]
+    if not above:
+        return ""
+    nearest, text = max(above, key=lambda h: h[0].bottom)
+    over = [h for h in above if abs(h[0].bottom - nearest.y) < 5 * u]
+    if over:
+        upper, group = max(over, key=lambda h: h[0].bottom)
+        # A note under several columns names none of them, so use the column's own heading.
+        if nearest.w > 1.5 * cell.w and upper.w < 1.5 * cell.w:
+            return group
+        # "Yes" and "No" mean nothing without the question printed over both.
+        if nearest.w < 1.5 * cell.w and upper.w > 1.5 * nearest.w:
+            return f"{group} {text}"
+    return text
+
+
+def _table_labels(cells: list[Box], headers: list[tuple[Box, str]], u: float) -> None:
     """Name empty table cells from the row and column headings."""
     rows: dict[str, int] = {}
+    lines: list[tuple[Box, int]] = []
+    stacked: list[Box] = []
     for cell in sorted((c for c in cells if not c.label), key=lambda c: (c.y, c.x)):
-        left = [h for h in headers if h[0].right <= cell.x + 4 and _overlap(h[0].y, h[0].bottom, cell.y, cell.bottom) > 0.7]
-        above = [h for h in headers if h[0].bottom <= cell.y + 4 and _overlap(h[0].x, h[0].right, cell.x, cell.right) > 0.7]
-        row = max(left, key=lambda h: h[0].right)[1] if left else ""
-        column = max(above, key=lambda h: h[0].bottom)[1] if above else ""
-        if row and column:
+        # A heading names the whole cell, so one that spans half of it is some other line's.
+        left = [
+            h for h in headers
+            if h[0].right <= cell.x + 4 and min(h[0].bottom, cell.bottom) - max(h[0].y, cell.y) > 0.7 * cell.h
+        ]
+        numbered = [h for h in left if re.fullmatch(r"#?\d{1,3}[.)]?", h[1])]
+        named = [h for h in left if h not in numbered]
+        row = max(named or left, key=lambda h: h[0].right)[1] if left else ""
+        column = _column_heading(cell, headers, u)
+        if numbered and named:
+            # Name over County, both beside a printed 3: the number says whose they are.
+            cell.label = f"{max(numbered, key=lambda h: h[0].right)[1]}: {row}"
+        elif row and column:
             cell.label = f"{row}: {column}"
         elif column:
             rows[column] = rows.get(column, 0) + 1
             cell.label = f"{column} (row {rows[column]})"
+            lines.append((cell, rows[column]))
         else:
             cell.label = row
+            stacked.append(cell)
+    # Two answers stacked on one line of the table belong to the person on that line.
+    for cell in stacked:
+        beside = [
+            (abs(tall.x - cell.x), number) for tall, number in lines
+            if tall.h > 1.5 * cell.h and min(tall.bottom, cell.bottom) - max(tall.y, cell.y) > 0.7 * cell.h
+        ]
+        if cell.label and beside:
+            cell.label = f"{cell.label} (row {min(beside)[1]})"
 
 
 def detect_fields(page: Image.Image, words: list[Word]) -> list[dict]:
@@ -291,7 +329,7 @@ def detect_fields(page: Image.Image, words: list[Word]) -> list[dict]:
         w for w in labels.words
         if len(w[4].strip()) > 1 or not any(b.covers((w[0] + w[2]) / 2, (w[1] + w[3]) / 2) for b in small)
     ]
-    cells = [b for b in boxes if b.kind in {"cell", "comb"}]
+    cells = [b for b in boxes if b.kind == "comb" or (b.kind == "cell" and not (b.w < 14 * u and is_letter(b)))]
     fields, headers = list(small), []
 
     lines: list[Box] = []
@@ -351,6 +389,12 @@ def detect_fields(page: Image.Image, words: list[Word]) -> list[dict]:
         ):
             headers.append((cell, label))  # a heading over a column of answers
             continue
+        if any(
+            0 <= o.x - cell.right < 5 * u and abs(o.y - cell.y) < 4 * u and abs(o.h - cell.h) < 4 * u and not labels.inside(o)
+            for o in cells
+        ) or (cell.w < 34 * u and re.fullmatch(r"#?\d{1,3}[.)]?", label)):
+            headers.append((cell, label))  # a heading beside its answer, or a line number
+            continue
         right, bottom = max(w[2] for w in text), max(w[3] for w in text)
         if bottom <= cell.y + 0.62 * cell.h and cell.bottom - bottom >= 11 * u:
             answers.append(replace(cell, y=bottom + u, h=cell.bottom - bottom - 2 * u, x=cell.x + u, w=cell.w - 2 * u, label=label))
@@ -359,7 +403,7 @@ def detect_fields(page: Image.Image, words: list[Word]) -> list[dict]:
         else:
             headers.append((cell, label))
     labels.boxes = [*small, *kept, *answers]
-    _table_labels([a for a in answers if a.kind == "cell"], headers)
+    _table_labels([a for a in answers if a.kind == "cell"], headers, u)
     for answer in answers:
         answer.label = answer.label or labels.beside(answer, "left") or labels.above(answer) or labels.below(answer)
     fields += answers

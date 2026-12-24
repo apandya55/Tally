@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +142,9 @@ class AppleVisionEngine(OCREngine):
 
     name = "apple_vision"
     timeout = 30.0
+    # macOS loads its text models on the first request, which can take half a minute.
+    # Giving up on that would silently drop a real answer.
+    first_timeout = 180.0
     min_height = 120  # Vision misses small writing; enlarge short crops first.
 
     def __init__(self, command: list[str] | None = None):
@@ -154,6 +157,7 @@ class AppleVisionEngine(OCREngine):
 
     def _start(self):
         self.process = None
+        self._answered = False
         if self.command:
             try:
                 self.process = subprocess.Popen(
@@ -166,6 +170,13 @@ class AppleVisionEngine(OCREngine):
     def available(self) -> bool:
         return bool(self.process and self.process.poll() is None)
 
+    def warm_up(self) -> None:
+        """Load the text models now, so the first form does not wait for them."""
+        if self.command:
+            page = Image.new("RGB", (480, 120), "white")
+            ImageDraw.Draw(page).text((20, 40), "Tally", fill="black", font_size=40)
+            self.predict(page, "name", candidates=True)
+
     def extract(self, image: Image.Image) -> tuple[str, float]:
         prediction = self.predict(image)
         return prediction.text, prediction.confidence
@@ -174,11 +185,13 @@ class AppleVisionEngine(OCREngine):
         assert self.process and self.process.stdin and self.process.stdout
         self.process.stdin.write(payload.encode() + b"\n")
         self.process.stdin.flush()
-        if not select.select([self.process.stdout], [], [], self.timeout)[0]:
+        timeout = self.timeout if self._answered else self.first_timeout
+        if not select.select([self.process.stdout], [], [], timeout)[0]:
             raise TimeoutError("Vision helper did not answer")
         line = self.process.stdout.readline()
         if not line:
             raise RuntimeError("Vision helper stopped")
+        self._answered = True
         return json.loads(line)
 
     def predict(self, image: Image.Image, field_type: str = "free_text", candidates: bool = False) -> Prediction:

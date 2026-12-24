@@ -30,6 +30,7 @@ class Alignment:
     inliers: int = 0
     note: str = ""
     matrix: list | None = None  # 850x1100-space homography, reusable with warp_to_template
+    rotation: int = 0  # counterclockwise degrees applied before warping (0, 90, 180, or 270)
 
 
 @lru_cache(maxsize=16)
@@ -206,17 +207,8 @@ def _candidates(cv2, detector, norm, gray, reference, size):
     yield current, dst[mask.ravel().astype(bool)], len(src)
 
 
-def align_to_template(image: Image.Image, template_id: str) -> Alignment:
-    template_id = layouts.reading_id(template_id)
-    template = layouts.find(template_id)
-    if template is None:
-        return Alignment(image, False, note="This form's layout was removed, so its answers could not be located.")
-    try:
-        import cv2
-    except ImportError:
-        return Alignment(image, False, note="Local alignment dependency is unavailable. Install OpenCV and retry.")
+def _align_upright(cv2, original: Image.Image, template_id: str, template) -> tuple[float, int, np.ndarray | None]:
     width, height = template.image_size
-    original = image.convert("RGB")
     work = original.resize(template.image_size, Image.Resampling.BILINEAR)
     gray = cv2.cvtColor(np.array(work), cv2.COLOR_RGB2GRAY)
     reference = _reference(template_id)
@@ -246,28 +238,75 @@ def align_to_template(image: Image.Image, template_id: str) -> Alignment:
                     best = (agreement, count, option)
         if best[0] >= (1.95 if is_custom else 0.95):
             break
-    agreement, count, matrix = best
-    if matrix is None or agreement < MIN_LABEL_AGREEMENT:
+    return best
+
+
+def align_to_template(image: Image.Image, template_id: str) -> Alignment:
+    template_id = layouts.reading_id(template_id)
+    template = layouts.find(template_id)
+    if template is None:
+        return Alignment(image, False, note="This form's layout was removed, so its answers could not be located.")
+    try:
+        import cv2
+    except ImportError:
         return Alignment(
             image,
             False,
-            note="Layout could not be aligned. Check the selected layout and retake a flat scan; review the full form.",
+            note="Page alignment needs OpenCV, which is not installed. Re-run ./dev.sh to reinstall local dependencies.",
         )
+    original = image.convert("RGB")
+    agreement, count, matrix = _align_upright(cv2, original, template_id, template)
+    if matrix is not None and agreement >= MIN_LABEL_AGREEMENT:
+        return Alignment(
+            warp_to_template(original, template_id, matrix.tolist(), rotation=0),
+            True,
+            count,
+            "Printed template anchors aligned locally.",
+            matrix.tolist(),
+            rotation=0,
+        )
+    for angle in (180, 90, 270):
+        rotated = original.rotate(angle, expand=True)
+        agreement, count, matrix = _align_upright(cv2, rotated, template_id, template)
+        if matrix is not None and agreement >= MIN_LABEL_AGREEMENT:
+            return Alignment(
+                warp_to_template(original, template_id, matrix.tolist(), rotation=angle),
+                True,
+                count,
+                "Printed template anchors aligned locally.",
+                matrix.tolist(),
+                rotation=angle,
+            )
     return Alignment(
-        warp_to_template(original, template_id, matrix.tolist()),
-        True,
-        count,
-        "Printed template anchors aligned locally.",
-        matrix.tolist(),
+        image,
+        False,
+        note="Layout could not be aligned. Check the selected layout and retake a flat scan; review the full form.",
     )
 
 
-def warp_to_template(image: Image.Image, template_id: str, matrix: list) -> Image.Image:
+def fields_outside(template_id: str, matrix: list, margin: float = 0.01) -> list[str]:
+    """Labels of fields that fall off the edge of the picture this matrix was found in."""
+    width, height = layouts.get(layouts.reading_id(template_id)).image_size
+    back = np.linalg.inv(np.array(matrix, dtype=float))
+    missing = []
+    for field in layouts.get(template_id).fields:
+        x, y, w, h = field.bbox_frac
+        corners = np.array([[a * width, b * height, 1.0] for a in (x, x + w) for b in (y, y + h)]).T
+        found = back @ corners
+        across, down = found[0] / found[2] / width, found[1] / found[2] / height
+        if min(across.min(), down.min()) < -margin or max(across.max(), down.max()) > 1 + margin:
+            missing.append(" ".join(field.label.split()))
+    return missing
+
+
+def warp_to_template(image: Image.Image, template_id: str, matrix: list, rotation: int = 0) -> Image.Image:
     """Warp the original pixels, not the reduced copy used for matching."""
     import cv2
 
     width, height = layouts.get(template_id).image_size
     original = image.convert("RGB")
+    if rotation in {90, 180, 270}:
+        original = original.rotate(rotation, expand=True)
     scale = min(MAX_OUTPUT_SCALE, max(1.0, original.width / width))
     to_work = np.diag([width / original.width, height / original.height, 1.0])
     to_output = np.diag([scale, scale, 1.0])

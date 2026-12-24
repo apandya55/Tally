@@ -55,6 +55,30 @@ _ID = re.compile(r"[a-z0-9][a-z0-9-]{0,59}")
 _FIELD_ID = re.compile(r"[a-z0-9][a-z0-9_]{0,59}")
 
 
+# How detect.py names the cells of a table: "Phone (row 3)", or "3: Phone" when the
+# rows are numbered on the paper.
+_CELL = re.compile(r"(?P<column>.+?) \(row (?P<row>\d{1,3})\)|#?(?P<number>\d{1,3})[.)]?: (?P<heading>.+)", re.I)
+
+
+def table_cells(labels: list[str]) -> dict[int, tuple[int, str]]:
+    """Which fields belong to a table with one person per line, by position in the list.
+
+    Maps a field's position to (row on the page, column heading). Empty unless at least
+    one heading repeats on two rows, so numbered questions are not mistaken for people.
+    """
+    cells: dict[int, tuple[int, str]] = {}
+    for position, label in enumerate(labels):
+        found = _CELL.fullmatch(" ".join(str(label or "").split()))
+        if found:
+            row, column = found["row"] or found["number"], found["column"] or found["heading"]
+            cells[position] = (int(row), column.strip())
+    rows_by_column: dict[str, set[int]] = {}
+    for row, column in cells.values():
+        rows_by_column.setdefault(column.lower(), set()).add(row)
+    repeated = {column for column, rows in rows_by_column.items() if len(rows) > 1}
+    return {position: cell for position, cell in cells.items() if cell[1].lower() in repeated}
+
+
 class LayoutError(ValueError):
     """A layout that cannot be used, with a message a person can act on."""
 

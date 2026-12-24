@@ -1,22 +1,24 @@
 # Tally
 
-Tally turns handwritten forms into spreadsheets on your computer. Upload a scan, check each answer against the original handwriting, and export the reviewed values as CSV or Excel.
+Tally turns handwritten paper forms into CSV or Excel spreadsheets on your own computer. Upload scans or phone photos, review uncertain values beside the original handwriting, and export one row per form. Sign-in sheets export one row per person. No cloud upload, account, or subscription.
 
 ![Reviewing numbers beside the original handwriting](docs/images/quick-check.png)
 
 ## Live site and browser demo
 
-The static site is deployed on Vercel at [tally-eight-pi.vercel.app](https://tally-eight-pi.vercel.app).
+The static site is hosted at [tally-eight-pi.vercel.app](https://tally-eight-pi.vercel.app).
 
-- [Home](https://tally-eight-pi.vercel.app): interactive handwriting slider, benchmark breakdown, custom layout preview, and setup commands.
-- [Browser demo](https://tally-eight-pi.vercel.app/demo): try quick check and field-by-field review on a pantry intake form built from NIST handwriting samples.
+- [Home](https://tally-eight-pi.vercel.app): interactive comparison slider, custom layout preview, benchmark summary, and setup steps.
+- [Browser demo](https://tally-eight-pi.vercel.app/demo): try quick check and one-at-a-time review on a pantry intake form built from NIST handwriting samples.
 - [Help](https://tally-eight-pi.vercel.app/help) and [Privacy](https://tally-eight-pi.vercel.app/privacy): setup, keyboard shortcuts, retention, and deletion details.
 
-Uploading scans, running OCR, saving batches, and exporting spreadsheets require the local Python service. On the hosted site, `/app` points to the browser demo and local setup instructions.
+Real uploads, local OCR, saved batches, and exports require the local Python service. On the hosted site, `/app` links to the browser demo and local setup instructions.
 
 ## Run locally
 
-macOS or Linux, with Python 3.12+ and Node.js 20.9+.
+**Without developer tools:** `python tools/build_release.py` makes `dist/Tally-<version>.zip`. On another computer, unzip it and double-click **Start Tally**. The first start downloads a private copy of what Tally needs and checks it against pinned hashes. It works on Macs with an Apple chip and macOS 13 or newer. The Windows launcher has not been tried on a real PC yet.
+
+**From source:** macOS or Linux, with Python 3.12+ and Node.js 20.9+. (On Windows, use Docker Desktop or WSL2.)
 
 ```bash
 git clone https://github.com/apandya55/Tally.git
@@ -27,51 +29,58 @@ cd ..
 ./dev.sh
 ```
 
-Open [http://localhost:8000/app](http://localhost:8000/app) and try **Practice with sample forms**. Later runs need only `./dev.sh`. Use `PORT=8010 ./dev.sh` if the port is busy.
+Open [http://localhost:8000/app](http://localhost:8000/app). When no batches exist yet, **Practice with sample forms** opens automatically with **2-minute quick test (1 pantry form)** pre-selected so you can test extraction, review, and export without real client data. Later runs only need `./dev.sh`. Use `PORT=8010 ./dev.sh` if port 8000 is busy.
 
-On a Mac, `dev.sh` builds the Apple Vision helper if the Xcode command line tools are installed. Tesseract is an optional fallback (`brew install tesseract` on macOS, `sudo apt-get install tesseract-ocr` on Debian or Ubuntu). With Docker, `docker compose up --build` serves the app at `http://127.0.0.1:8000`.
+On macOS, `dev.sh` compiles the Apple Vision helper when the Xcode command line tools are installed. Tesseract is an optional fallback (`brew install tesseract` or `sudo apt-get install tesseract-ocr`). With Docker, run `docker compose up --build` and open `http://127.0.0.1:8000/app`.
 
-Copy `.env.example` to `.env` if you want to override defaults such as `TALLY_DATA_DIR`, `TESSERACT_CMD`, `TALLY_VISION_COMMAND=off`, `TALLY_ACCESS_TOKEN`, or `TALLY_ALLOWED_HOSTS`.
+Copy `.env.example` to `.env` to override defaults such as `TALLY_DATA_DIR`, `TESSERACT_CMD`, `TALLY_VISION_COMMAND=off`, `TALLY_ACCESS_TOKEN`, or `TALLY_ALLOWED_HOSTS`.
 
-## Use it
+## For nonprofits and pilot setups
 
-Print a [pantry intake, event sign-in, or survey form](frontend/public/forms/), or choose **Add a layout** and upload a blank copy of your own. Check the fields Tally found and edit their names before saving the layout. [Adding your own form](docs/LAYOUTS.md)
+Read [`docs/NONPROFIT_PILOT.md`](docs/NONPROFIT_PILOT.md) for ten local nonprofit use cases, a 15-minute live setup script, a short outreach email, and a follow-up template for gathering real feedback.
 
-Scan the filled pages at 200 to 300 DPI or photograph them, then upload a PDF, PNG, JPG, or WebP file (up to 15 MB per file and 100 MB per batch). Review the values beside the handwriting and export one row per form.
+If you are setting up a custom form, print a [built-in blank form](frontend/public/forms/) or click **Add a layout** and upload a blank PDF, PNG, JPG, or WebP of your own. Upright, sideways (90°/270°), and upside-down (180°) scans are aligned automatically. iPhone HEIC photos open directly on a Mac; on other computers, convert them to JPG first.
 
-Tally deletes source scans when review finishes. Field values stay encrypted on disk with a local Fernet key until you delete the batch. [Data handling](docs/PRIVACY.md) · [Export format](docs/EXPORT.md)
+Exports work in Excel, Google Sheets, and Mailchimp:
 
-## Deploy the site to Vercel
+- **CSV**: UTF-8 with a byte order mark for Excel, formula-injection escaping, and intact phone formats.
+- **Excel (.xlsx)**: all text cells formatted as text so leading-zero ZIP codes (`02138`) and dates are not altered.
+- **One line per person**: on sign-in sheets, each filled line on the page becomes its own row, with the event and date repeated. Empty lines are skipped.
+- **Answers first**: downloads from the workspace hold only the answers. Check **Add review details** to include the form number and how each answer was checked.
+- **First and last names**: optional extra columns for volunteer or donor software. The name as written stays beside them.
+- **Wrong form picked?** Tally says so, suggests the layout the pages do match, and reads them again without another upload.
 
-[vercel.json](vercel.json) builds the static Next.js export (`frontend/out`) from the repository root with clean URLs enabled, and [.vercelignore](.vercelignore) excludes Python code, local data, sample images, and build caches from the upload.
+Tally deletes uploaded source scans when review finishes. Field values remain encrypted on disk with a local Fernet key until you delete the batch. [Data handling](docs/PRIVACY.md) · [Export format](docs/EXPORT.md) · [Custom layouts](docs/LAYOUTS.md)
 
-During Vercel builds, `frontend/lib/site.ts` reads `NEXT_PUBLIC_SITE_URL` or falls back to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` so canonical and Open Graph URLs point to the deployed origin. Locally, it falls back to `http://localhost:8000`.
+## Handwriting accuracy
+
+On 2,000 cropped number fields from NIST (`hsf_4`, prompts 75 to 99), Tally read 91.3% exactly (Apple Vision: 69.8%, Tesseract: 11.3%). On 500 simulated full pages with Apple Vision enabled, it read 87.4% of number fields and 71.3% of word fields exactly; in quick check, 4,067 of 4,079 values (99.7%) were correct. Names and free text still need closer checking, especially on low-resolution scans.
+
+Human review time against manual typing is `[not yet measured]`. See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for splits, confidence calibration, and limits.
+
+## Deploy the static site to Vercel
+
+[vercel.json](vercel.json) builds `frontend/out` from the repository root with clean URLs enabled, and [.vercelignore](.vercelignore) excludes Python code, local data, sample images, and caches.
+
+The **Request a free 15-min setup** button writes to the address in `PILOT_EMAIL`. `frontend/lib/site.ts` reads `NEXT_PUBLIC_SITE_URL` or falls back to Vercel's production URL.
 
 ```bash
 npx vercel --prod
 ```
 
-Vercel hosts the marketing site, documentation pages, and browser demo. To use `/app` for real form uploads and OCR, run the Python backend locally via `./dev.sh` or Docker.
-
-## Handwriting recognition
-
-On 2,000 cropped number fields from NIST (`hsf_4`, prompts 75 to 99), Tally read 91.3% exactly, compared with 69.8% for Apple Vision and 11.3% for Tesseract. On 500 simulated full pages with Apple Vision enabled, it read 87.4% of number fields and 71.3% of word fields exactly; in quick check, 99.7% of values (4,067 of 4,079) were correct. Names and free text are harder, especially on low-resolution scans. The [benchmark notes](docs/BENCHMARK.md) describe the datasets, calibration, and limits.
-
-See the [architecture notes](docs/ARCHITECTURE.md) for the OCR pipeline, [the changelog](CHANGELOG.md) for release history, and the [development guide](CONTRIBUTING.md) to work on the app.
-
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
-| `backend/` | FastAPI server, uploads, local encryption, and CSV/Excel export |
-| `eval/` | Page alignment, field box detection, ONNX handwriting model, and confidence model |
+| `backend/` | FastAPI server, uploads, encryption, and CSV/Excel export |
+| `eval/` | Page alignment, field detection, ONNX handwriting model, and confidence model |
 | `frontend/` | Next.js static site, browser demo, and workspace scripts (`public/app.js`, `public/layouts.js`) |
-| `research/` | NIST SD19 extraction, training, calibration, and benchmark scripts |
-| `samples/` | Built-in practice batches |
-| `docs/` | Architecture, benchmarks, custom layouts, privacy, and export format |
+| `samples/` | Built-in practice batches including the 1-form quick test |
+| `tests/` | Automated pytest suite for exports, messy inputs, and end-to-end flows |
+| `docs/` | Architecture, benchmarks, custom layouts, privacy, export format, and pilot kit |
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`CHANGELOG.md`](CHANGELOG.md), and [`CONTRIBUTING.md`](CONTRIBUTING.md) for internals and development.
 
 ## License
 
-Tally's own source code is [MIT-licensed](LICENSE).
-
-The assembled application and Docker image bundle **PyMuPDF** for PDF support (dual-licensed under **GNU AGPL-3.0** or an Artifex commercial license) and fonts with their own license terms. Distributing the assembled app or image without a commercial PyMuPDF license is subject to AGPL-3.0. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for component notices. NIST Special Database 19 is in the public domain.
+Tally's source code is [MIT-licensed](LICENSE). The assembled application and Docker image bundle **PyMuPDF** (dual-licensed under **GNU AGPL-3.0** or an Artifex commercial license) and fonts with their own license notices. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). NIST Special Database 19 is in the public domain.

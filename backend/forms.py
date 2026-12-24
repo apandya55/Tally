@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from PIL import Image
 
 from backend.extraction import TESSERACT, VISION
-from backend.imaging import expand_upload
+from backend.imaging import HEIC_SUFFIXES, expand_upload
 from eval import layouts
 from eval.alignment import text_anchors
 from eval.detect import Word, deskew, detect_fields, fillable_fields, pdf_words
@@ -31,7 +31,13 @@ def _page_words(page: Image.Image) -> list[Word]:
 
 
 def _open_pdf(raw: bytes):
-    import fitz
+    try:
+        import fitz
+    except ImportError as exc:
+        raise HTTPException(
+            503,
+            "PDF blank forms need PyMuPDF. Re-run ./dev.sh to reinstall dependencies, or upload a PNG or JPG of the blank form instead.",
+        ) from exc
 
     try:
         document = fitz.open(stream=raw, filetype="pdf")
@@ -68,7 +74,7 @@ def read_blank(filename: str, raw: bytes, page: int = 1, *, detect: bool = True)
             raise HTTPException(413, "The layout file must be under 24 MB.")
         image, config = _shared_layout(raw)
         return {"image": _normalize(image), "page": 1, "page_count": 1, **config}
-    if suffix not in {".pdf", ".png", ".jpg", ".jpeg", ".webp"}:
+    if suffix not in {".pdf", ".png", ".jpg", ".jpeg", ".webp", *HEIC_SUFFIXES}:
         raise HTTPException(400, "Use a PDF, PNG, JPG, or WebP of the blank form, or a Tally layout file.")
     if len(raw) > MAX_BLANK_BYTES:
         raise HTTPException(413, "The blank form must be under 15 MB.")

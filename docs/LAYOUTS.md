@@ -19,6 +19,12 @@ For a form with several pages, add one layout per page. Scan each page as its ow
 | `date`, `phone`, `zip` | Values with those shapes |
 | `checkbox` | One printed square or circle |
 
+## Sign-in sheets and other tables
+
+Upload the blank sheet the same way. Tally finds each cell of a ruled table and names it from its column heading and line, such as `Phone (row 3)`. Keep the `(row 3)` part: it is how each line becomes its own spreadsheet row. A layout holds up to 200 fields, so a sheet can have 25 lines of 8 columns.
+
+Lines with no writing on them are grouped into one screen where you can see every empty cell and confirm them together. Everything written is still checked one field at a time unless you turn on the quick check.
+
 ## As a file
 
 Each layout is a folder in the data directory:
@@ -56,4 +62,4 @@ Added layouts start with the quick check off, so every field is reviewed alone. 
 - Dark ink on white paper, scanned at 200 to 300 DPI. Phone photos work when the page is flat and fills the frame.
 - Use an unfilled copy as the blank. Tally removes anything printed on the blank before it reads an answer, and the blank stays in the data folder as an ordinary image.
 
-A scan that does not line up gets no suggestions and is shown whole, so you can still type its answers. Circled words, answers outside their boxes, sideways pages, and pages turned upside down are not read.
+A scan that does not line up gets no suggestions and is shown whole, so you can still type its answers. Sideways (90°/270°) and upside-down (180°) scans are automatically rotated during alignment. Circled words and answers written outside their boxes are not read reliably.

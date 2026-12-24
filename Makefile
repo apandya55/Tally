@@ -1,4 +1,4 @@
-.PHONY: setup dev lint audit results
+.PHONY: setup dev lint test audit results
 
 PY := .venv/bin/python
 CACHE ?= $(HOME)/.cache/tally-data
@@ -12,8 +12,11 @@ dev:
 	./dev.sh
 
 lint:
-	$(PY) -m ruff check backend eval tools research
+	$(PY) -m ruff check backend eval tools research tests
 	cd frontend && npm run lint && npm run typecheck
+
+test:
+	$(PY) -m pytest -v
 
 audit:
 	$(PY) -m pip_audit -r requirements.txt

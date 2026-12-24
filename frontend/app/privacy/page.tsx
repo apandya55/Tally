@@ -23,6 +23,7 @@ const sections = [
         <tbody>
           <tr><th scope="row">Uploaded scans</th><td>Review finishes</td></tr>
           <tr><th scope="row">Field values and review history</th><td>You delete the batch</td></tr>
+          <tr><th scope="row">Review time, kept in your browser</th><td>You delete the batch</td></tr>
           <tr><th scope="row">Layouts you add, with their blank pages</th><td>You delete the layout</td></tr>
           <tr><th scope="row">Sample batches</th><td>You delete them or stop Tally</td></tr>
           <tr><th scope="row">Downloaded spreadsheets</th><td>You delete the files yourself</td></tr>

@@ -106,7 +106,11 @@
     const error = $('#layout-add-error');
     error.textContent = '';
     if (editor.busy) return;
-    if (!/\.(pdf|png|jpe?g|webp|json)$/i.test(file.name)) {
+    if (/\.(heic|heif)$/i.test(file.name) && !state.readsHeic) {
+      error.textContent = 'This computer cannot open iPhone HEIC photos. Convert it to JPG first.';
+      return;
+    }
+    if (!/\.(pdf|png|jpe?g|webp|heic|heif|json)$/i.test(file.name)) {
       error.textContent = 'Use a PDF, PNG, JPG, or WebP of the blank form, or a Tally layout file.';
       return;
     }
@@ -506,6 +510,7 @@
   });
 
   $('#add-layout').addEventListener('click', () => $('#layout-file').click());
+  $('#add-layout-inline').addEventListener('click', () => $('#add-layout').click());
   $('#layout-file').addEventListener('change', event => {
     const [file] = event.target.files;
     event.target.value = '';

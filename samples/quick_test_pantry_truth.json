@@ -1,0 +1,119 @@
+{
+  "template": "pantry_intake",
+  "difficulty": "flatbed-medium",
+  "writer": "f2148_78",
+  "fields": [
+    {
+      "field_id": "pi_date",
+      "field_type": "date",
+      "true_value": "10/9",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_firstname",
+      "field_type": "name",
+      "true_value": "Imara",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_lastname",
+      "field_type": "name",
+      "true_value": "Colva",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_address",
+      "field_type": "address",
+      "true_value": "6852 Main Dr",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_city",
+      "field_type": "city",
+      "true_value": "Cedar Falls",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_zip",
+      "field_type": "zip",
+      "true_value": "62903",
+      "is_blank": false,
+      "source": "genuine"
+    },
+    {
+      "field_id": "pi_phone",
+      "field_type": "phone",
+      "true_value": "138-9332",
+      "is_blank": false,
+      "source": "joined"
+    },
+    {
+      "field_id": "pi_hhsize",
+      "field_type": "integer",
+      "true_value": "2",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_adults",
+      "field_type": "integer",
+      "true_value": "2",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_children",
+      "field_type": "integer",
+      "true_value": "0",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_seniors",
+      "field_type": "integer",
+      "true_value": "0",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_gluten",
+      "field_type": "checkbox",
+      "true_value": "checked",
+      "is_blank": false,
+      "source": "drawn"
+    },
+    {
+      "field_id": "pi_vegetarian",
+      "field_type": "checkbox",
+      "true_value": "unchecked",
+      "is_blank": false,
+      "source": "drawn"
+    },
+    {
+      "field_id": "pi_diabetic",
+      "field_type": "checkbox",
+      "true_value": "unchecked",
+      "is_blank": false,
+      "source": "drawn"
+    },
+    {
+      "field_id": "pi_notes",
+      "field_type": "free_text",
+      "true_value": "Vegetarian",
+      "is_blank": false,
+      "source": "composed"
+    },
+    {
+      "field_id": "pi_signature",
+      "field_type": "name",
+      "true_value": "Imara Colva",
+      "is_blank": false,
+      "source": "composed"
+    }
+  ]
+}

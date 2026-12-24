@@ -44,7 +44,8 @@ const state = {
   selectedSampleId: null,
   backendReady: false,
   setAside: new Set(),
-  quickSkipped: false,
+  quickSkippedForms: new Set(),
+  inspectingField: false,
   layouts: [],
 };
 
@@ -238,17 +239,24 @@ async function loadHealth() {
   try {
     const health = await api('/api/health');
     state.backendReady = true;
+    state.readsHeic = Boolean(health.reads_heic);
     syncActionStates();
     state.accessTokenRequired = Boolean(health.access_token_required);
     $('#access-token-button').hidden = !state.accessTokenRequired;
     const messages = [];
     if (!health.storage_writable) messages.push('Tally cannot save uploads to the data folder. Check folder permissions. You can still try the temporary sample.');
+    if (Array.isArray(health.missing_dependencies) && health.missing_dependencies.length) {
+      messages.push(`Missing local packages: ${health.missing_dependencies.join(', ')}. Re-run ./dev.sh to reinstall them.`);
+    }
+    if (!health.handwriting_model && health.ocr_available) {
+      messages.push('The bundled handwriting model is missing, so Tally is using fallback OCR only.');
+    }
     // Without Vision, extraction still works but suggestions are rarely right.
     if (health.ocr_available && !health.apple_vision) messages.push('Numbers are read on this computer. Expect to retype names and free text.');
-    if (!health.ocr_available) messages.push('Install Tesseract for local extraction. You can still try the sample and enter values during review.');
+    if (!health.ocr_available) messages.push('No local handwriting reader is ready. Re-run ./dev.sh or install Tesseract; you can still type values during review.');
     if (state.accessTokenRequired) messages.push('This installation requires its configured access token. Use Set access token in the header.');
     readiness.textContent = messages.join(' ') || 'Ready. Form processing stays on this computer.';
-    readiness.classList.toggle('warning', !health.storage_writable || !health.ocr_available);
+    readiness.classList.toggle('warning', !health.storage_writable || !health.ocr_available || Boolean(health.missing_dependencies?.length));
     if (state.accessTokenRequired && !getAccessToken()) openAccessTokenDialog();
     return true;
   } catch (error) {
@@ -356,6 +364,8 @@ async function loadBatches() {
     if (!batches.length) {
       emptyBatches.hidden = false;
       list.replaceChildren(emptyBatches);
+      const samplesDetails = $('.workspace-samples');
+      if (samplesDetails && state.samples.length) samplesDetails.open = true;
       return;
     }
     list.replaceChildren(...batches.map(batch => {
@@ -387,7 +397,7 @@ async function loadBatches() {
       if (busy) {
         const status = document.createElement('span');
         status.className = 'batch-state';
-        status.textContent = `Extracting ${batch.processed_forms || 0}/${batch.total_forms}`;
+        status.textContent = `Reading ${batch.processed_forms || 0}/${batch.total_forms}`;
         article.append(status);
       }
       const deleteButton = document.createElement('button');
@@ -427,6 +437,7 @@ $('#batch-list').addEventListener('click', async event => {
   if (!await confirmDestructive(`Delete “${label}”?`, 'Tally will remove the batch’s fields, review history, and retained images. Delete any downloaded exports separately.', 'Delete batch')) return;
   try {
     await api(`/api/batches/${encodeURIComponent(id)}`, {method: 'DELETE'});
+    storageRemove(localStorage, reviewTimeKey(id));
     if (state.batch?.id === id) {
       await releaseLock();
       state.batch = null;
@@ -448,7 +459,8 @@ function beginReview(batch) {
   state.resumeBatchId = null;
   state.lastDecision = null;
   state.setAside = new Set();
-  state.quickSkipped = false;
+  state.quickSkippedForms = new Set();
+  state.inspectingField = false;
   $('#queue-details').open = !window.matchMedia('(max-width: 680px)').matches;
   history.replaceState(null, '', `?batch_id=${encodeURIComponent(batch.id)}`);
   renderReview();
@@ -472,6 +484,64 @@ async function openBatch(id) {
       toast(error.message);
     }
   }
+}
+
+// Every page failing to line up almost always means the wrong form was picked.
+// Say so before anyone starts typing answers into the wrong fields.
+function isWrongLayout(batch) {
+  return batch.retention !== 'no_retention'
+    && state.typeByHand !== batch.id
+    && batch.forms.length > 0
+    && batch.forms.every(form => form.fields.length
+      && form.quality?.alignment?.ok === false
+      && form.fields.every(field => field.status === 'pending'));
+}
+
+function renderWrongLayout(batch) {
+  const found = state.layoutMatch?.batchId === batch.id ? state.layoutMatch : null;
+  if (!found) findLayoutMatch(batch.id);
+  const match = found?.templateId;
+  const others = state.layouts.filter(layout => layout.id !== batch.template_id);
+  const pages = batch.forms.length === 1 ? 'This page doesn’t' : 'These pages don’t';
+  const advice = !found?.done
+    ? 'Looking for the form it matches…'
+    : match
+      ? `It looks like ${layoutTitle(match)}. Tally can read it again without another upload.`
+      : 'Pick the right form below. If it isn’t listed, add a blank copy of it first. If the form is right, try a flatter, sharper scan.';
+  $('#focused-card').innerHTML = `<div class="review-card-head"><h2 tabindex="-1">${pages} match ${escapeHtml(layoutTitle(batch.template_id))}</h2></div>
+    <p class="completion-copy" role="status">${escapeHtml(advice)}</p>
+    <div class="wrong-layout">
+      <div class="field-row"><label for="right-layout">Which form is it?</label>
+      <select id="right-layout">${others.map(layout => `<option value="${escapeHtml(layout.id)}"${layout.id === match ? ' selected' : ''}>${escapeHtml(layoutTitle(layout.id))}</option>`).join('')}</select></div>
+      <button class="control control-primary" id="read-again" type="button"${found?.done && others.length ? '' : ' disabled'}>Read again</button>
+    </div>
+    <p class="form-error" id="read-again-error" role="alert"></p>
+    <p class="wrong-layout-more"><button class="inline-action" id="wrong-layout-add" type="button">Add my form</button><button class="inline-action" id="wrong-layout-type" type="button">Type the answers myself</button></p>`;
+  $('#wrong-layout-type').addEventListener('click', () => { state.typeByHand = batch.id; renderReview(); });
+  $('#wrong-layout-add').addEventListener('click', () => { goToWorkspaceView('work'); $('#add-layout').focus(); });
+  $('#read-again').addEventListener('click', async event => {
+    event.currentTarget.disabled = true;
+    try {
+      await releaseLock();
+      const next = await api(`/api/batches/${encodeURIComponent(batch.id)}/layout`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({template_id: $('#right-layout').value})});
+      state.layoutMatch = null;
+      beginReview(next);
+    } catch (error) {
+      if ($('#read-again-error')) $('#read-again-error').textContent = error.message;
+      if ($('#read-again')) $('#read-again').disabled = false;
+    }
+  });
+}
+
+async function findLayoutMatch(batchId) {
+  state.layoutMatch = {batchId, done: false, templateId: null};
+  let templateId = null;
+  try {
+    templateId = (await api(`/api/batches/${encodeURIComponent(batchId)}/layout-match`)).template_id;
+  } catch { /* the person can still choose the form */ }
+  if (state.layoutMatch?.batchId !== batchId) return;
+  state.layoutMatch = {batchId, done: true, templateId};
+  if (state.view === 'review' && state.batch?.id === batchId) renderReview();
 }
 
 function pollBatch(id, delay = 700) {
@@ -573,7 +643,7 @@ function confirmDestructive(title, message, confirmLabel) {
 
 async function deleteForm(formId) {
   const name = state.batch.forms.find(form => form.id === formId)?.filename || 'this form';
-  if (!await confirmDestructive(`Delete ${name}?`, 'Tally will remove the extracted fields and source image. Delete any previously downloaded copies separately.', 'Delete form')) return;
+  if (!await confirmDestructive(`Delete ${name}?`, 'Tally will remove the answers and scans. Delete any previously downloaded copies separately.', 'Delete form')) return;
   try {
     await api(`/api/forms/${encodeURIComponent(formId)}`, {method: 'DELETE'});
     state.batch = await api(`/api/batches/${encodeURIComponent(state.batch.id)}`);
@@ -654,11 +724,56 @@ async function hydrateProtectedImages(container) {
   }));
 }
 
+// Review time ------------------------------------------------------------------
+// Counts seconds only while a review is open, visible, and used in the last minute.
+// The total stays in this browser and is removed with the batch.
+const reviewTimeKey = id => `tally-review-seconds-${id}`;
+let lastActivity = 0;
+for (const name of ['pointerdown', 'pointermove', 'keydown', 'wheel']) {
+  window.addEventListener(name, () => { lastActivity = Date.now(); }, {passive: true});
+}
+window.setInterval(() => {
+  const batch = state.batch;
+  if (state.view !== 'review' || !batch || batch.status === 'processing' || !batch.pending_review) return;
+  if (document.visibilityState !== 'visible' || Date.now() - lastActivity > 60000) return;
+  storageSet(localStorage, reviewTimeKey(batch.id), String(reviewSeconds(batch.id) + 1));
+}, 1000);
+
+function reviewSeconds(id) {
+  return Number(storageGet(localStorage, reviewTimeKey(id))) || 0;
+}
+
+function durationLabel(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? `${numberFormat.format(minutes)} min ${seconds % 60} s` : `${seconds} s`;
+}
+
+// Counts and time only, so it is safe to paste into an email or a report.
+function batchSummary(batch) {
+  const fields = batch.forms.flatMap(form => form.fields);
+  const parts = [countLabel(batch.forms.length, batch.people_rows ? 'page' : 'form')];
+  if (batch.people_rows) parts.push(countLabel(batch.people_count || 0, 'person', 'people'));
+  parts.push(`${countLabel(fields.length, 'field')} checked`, `${numberFormat.format(fields.filter(field => field.status === 'correct').length)} corrected`);
+  const seconds = reviewSeconds(batch.id);
+  return `${parts.join(', ')}.${seconds ? ` Active review time: ${durationLabel(seconds)}.` : ''}`;
+}
+
 function updateExportButtons() {
   for (const format of ['csv', 'xlsx']) {
     $(`#export-${format}`).disabled = state.exportBlocked || !state.batch;
   }
   $('#export-status').textContent = state.exportMessage;
+}
+
+// Sign-in sheets hold several people. Everything else is one line per form.
+function exportsPeople() {
+  return Boolean(state.batch?.people_rows && $('#export-people')?.checked);
+}
+
+function exportReadyMessage() {
+  const illegible = state.items.filter(field => field.status === 'illegible').length;
+  const gaps = illegible ? ` ${countLabel(illegible, 'answer', 'answers')} you marked illegible ${illegible === 1 ? 'is' : 'are'} blank in the file.` : '';
+  return `The downloads contain one line per ${exportsPeople() ? 'person' : 'form'}.${gaps} Use Excel to keep leading zeros in ZIP codes.`;
 }
 
 async function downloadExport(event) {
@@ -669,7 +784,11 @@ async function downloadExport(event) {
   button.disabled = true;
   $('#export-status').textContent = 'Preparing download…';
   try {
-    const response = await localFetch(`/api/batches/${encodeURIComponent(batchId)}/export?format=${format}&headings=labels`, {headers: withAuthHeaders()});
+    const details = Boolean($('#export-details')?.checked);
+    const names = Boolean(state.batch.whole_names && $('#export-names')?.checked);
+    const people = exportsPeople();
+    const metaParam = `${details ? '' : '&include_meta=false'}${people ? '&people=true' : ''}${names ? '&split_names=true' : ''}`;
+    const response = await localFetch(`/api/batches/${encodeURIComponent(batchId)}/export?format=${format}&headings=labels${metaParam}`, {headers: withAuthHeaders()});
     if (response.status === 401) {
       openAccessTokenDialog();
       throw new Error('Enter the workspace access token, then try the download again.');
@@ -686,7 +805,7 @@ async function downloadExport(event) {
     download.click();
     download.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    if (state.batch?.id === batchId) $('#export-status').textContent = 'Download started. Exports contain one row per form.';
+    if (state.batch?.id === batchId) $('#export-status').textContent = `Download started. The file has one line per ${people ? 'person' : 'form'}.`;
   } catch (error) {
     if (state.batch?.id === batchId) $('#export-status').textContent = error.message;
   } finally {
@@ -694,16 +813,37 @@ async function downloadExport(event) {
   }
 }
 
+$('#export-people').addEventListener('change', () => {
+  if (state.exportBlocked || !state.batch) return;
+  state.exportMessage = exportReadyMessage();
+  updateExportButtons();
+});
 $('#export-csv').addEventListener('click', downloadExport);
 $('#export-xlsx').addEventListener('click', downloadExport);
 
 // High-confidence readings are checked together, one form at a time, each beside
 // its own handwriting. Anything set aside, and everything else, is checked alone.
-function quickCheckForm() {
-  if (!state.batch || state.quickSkipped || state.batch.status === 'processing') return null;
+// A missing or extra digit is easy to miss by eye. This never blocks an answer:
+// people do write short numbers, and the file should say what the paper says.
+function digitNote(type, value) {
+  const digits = String(value || '').replace(/\D/g, '').length;
+  if (!digits) return '';
+  if (type === 'zip' && digits !== 5 && digits !== 9) return `A ZIP code has 5 digits, and this has ${digits}. Check it against the handwriting.`;
+  if (type === 'phone' && ![7, 10, 11].includes(digits)) return `A phone number has 7 or 10 digits, and this has ${digits}. Check it against the handwriting.`;
+  return '';
+}
+
+function isQuick(field) {
+  return field.tier === 'glance' && !digitNote(field.type, field.value);
+}
+
+function quickCheckForm(ignoreSkip = false) {
+  if (!state.batch || state.batch.status === 'processing') return null;
+  if (!ignoreSkip && state.inspectingField) return null;
   for (const form of state.batch.forms) {
-    const fields = form.fields.filter(field => field.tier === 'glance' && field.status === 'pending' && field.context_url && !state.setAside.has(field.id));
-    if (fields.length > 1) return {form, fields: form.fields.filter(field => field.tier === 'glance' && field.status === 'pending' && field.context_url)};
+    if (!ignoreSkip && state.quickSkippedForms.has(form.id)) continue;
+    const fields = form.fields.filter(field => isQuick(field) && field.status === 'pending' && field.context_url && !state.setAside.has(field.id));
+    if (fields.length > 1) return {form, fields: form.fields.filter(field => isQuick(field) && field.status === 'pending' && field.context_url)};
   }
   return null;
 }
@@ -758,7 +898,12 @@ function renderQuickCheck(quick) {
     else state.setAside.delete(tile.dataset.quick);
     quickTally(focused);
   }));
-  $('#quick-skip').addEventListener('click', () => { state.quickSkipped = true; renderReview(); focusCurrentReview(); });
+  $('#quick-skip').addEventListener('click', () => {
+    state.quickSkippedForms.add(quick.form.id);
+    state.inspectingField = false;
+    renderReview();
+    focusCurrentReview();
+  });
   const confirm = $('#quick-confirm');
   confirm.addEventListener('click', () => confirmQuick(quick));
   // Nobody can approve a value before its handwriting is on screen.
@@ -832,7 +977,7 @@ function renderReview() {
   const qualityParts = warnings.slice(0, 2).map(issue => issue.charAt(0).toUpperCase() + issue.slice(1).replace(/[.!?]$/, '') + '.');
   if (!busy && batch.cleanup_warning) qualityParts.unshift(batch.cleanup_warning);
   const qualityMessage = busy
-    ? `Extracting form data. ${batch.processed_forms || 0} of ${batch.total_forms} forms processed.`
+    ? `Tally has read ${batch.processed_forms || 0} of ${batch.total_forms} forms.${batch.processed_forms ? '' : ' The first form after opening Tally can take up to a minute.'}`
     : qualityParts.join(' ');
   const quality = $('#quality-banner');
   quality.hidden = !qualityMessage;
@@ -850,7 +995,7 @@ function renderReview() {
   $('#queue-count').textContent = numberFormat.format(pending);
   $('#queue-label').textContent = 'Review queue';
   $('#queue-details').hidden = !state.items.length;
-  $('#review-progress-value').textContent = busy ? 'Waiting for extraction' : `${numberFormat.format(reviewed)} of ${countLabel(state.items.length, 'field')} reviewed`;
+  $('#review-progress-value').textContent = busy ? 'Reading…' : `${numberFormat.format(reviewed)} of ${countLabel(state.items.length, 'field')} reviewed`;
   renderTally(reviewed, state.items.length);
   const progress = $('#review-progress-bar');
   progress.max = state.items.length || 1;
@@ -860,24 +1005,55 @@ function renderReview() {
   const nextField = $('#next-field');
   nextField.hidden = !pending;
   nextField.disabled = firstPendingIndex(state.items, state.index + 1) === state.index;
-  $('#field-queue').innerHTML = state.items.map((field, index) => `<button class="queue-item${index === state.index ? ' active' : ''}" data-index="${index}" type="button"${index === state.index ? ' aria-current="step"' : ''}><strong>${escapeHtml(field.label)}</strong><span>${escapeHtml(fieldStatuses[field.status] || field.status)}${batch.total_forms > 1 ? ` · ${escapeHtml(field.formName)}` : ''}</span></button>`).join('');
+  $('#field-queue').innerHTML = state.items.map((field, index) => {
+    const isPending = field.status === 'pending';
+    const unaligned = field.quality?.alignment?.ok === false;
+    const needsCheck = isPending && (!isQuick(field) || unaligned || state.setAside.has(field.id));
+    const statusText = !isPending
+      ? (fieldStatuses[field.status] || field.status)
+      : unaligned
+        ? 'Not aligned'
+        : needsCheck
+          ? 'Check closely'
+          : 'Quick check';
+    const classes = ['queue-item'];
+    if (index === state.index) classes.push('active');
+    else if (needsCheck) classes.push('needs-check');
+    else if (!isPending) classes.push('done');
+    return `<button class="${classes.join(' ')}" data-index="${index}" type="button"${index === state.index ? ' aria-current="step"' : ''}><strong>${escapeHtml(field.label)}</strong><span>${escapeHtml(statusText)}${batch.total_forms > 1 ? ` · ${escapeHtml(field.formName)}` : ''}</span></button>`;
+  }).join('');
 
   state.exportBlocked = busy || pending > 0 || !batch.forms.length || failed.length > 0;
-  if (busy) state.exportMessage = 'Downloads will be available after extraction and review.';
+  if (busy) state.exportMessage = 'You can download once every answer is checked.';
   else if (!batch.forms.length) state.exportMessage = 'Add a new batch to export reviewed fields.';
   else if (failed.length) state.exportMessage = 'Delete failed forms before exporting.';
   else if (pending) state.exportMessage = `Review ${countLabel(pending, 'more field', 'more fields')} to enable downloads.`;
-  else state.exportMessage = 'The downloads contain one row per form. Use Excel to keep leading zeros in ZIP codes.';
+  else state.exportMessage = exportReadyMessage();
+  $('#export-people-option').hidden = !batch.people_rows;
+  $('#export-names-option').hidden = !batch.whole_names;
   updateExportButtons();
 
   const field = state.items[state.index];
   const focused = $('#focused-card');
   revokeImageUrls();
   if (busy) {
-    focused.innerHTML = '<div class="empty-state"><strong>Extraction in progress</strong><p>You can return to this batch from the workspace.</p></div>';
+    focused.innerHTML = '<div class="empty-state"><strong>Reading the handwriting…</strong><p>You can leave this page and come back to it from the workspace.</p></div>';
+    return;
+  }
+  const wrongLayout = !busy && isWrongLayout(batch);
+  $('#queue-details').hidden = wrongLayout || !state.items.length;
+  $('.export-section').hidden = wrongLayout;
+  if (wrongLayout) {
+    quality.hidden = true;
+    nextField.hidden = true;
+    $('#resume-quick').hidden = true;
+    renderWrongLayout(batch);
     return;
   }
   const quick = quickCheckForm();
+  const quickAvailable = quickCheckForm(true);
+  const resumeQuick = $('#resume-quick');
+  if (resumeQuick) resumeQuick.hidden = Boolean(quick) || !quickAvailable;
   $('#next-field').hidden = !pending || Boolean(quick);
   if (quick) {
     renderQuickCheck(quick);
@@ -887,12 +1063,33 @@ function renderReview() {
     const complete = !state.exportBlocked;
     focused.innerHTML = complete
       ? '<div class="review-card-head"><h2 tabindex="-1">Review complete</h2></div><p class="completion-copy">All required decisions are saved. <a href="#export-title">Go to export options</a>.</p>'
+        + `<div class="batch-summary"><p id="batch-summary">${escapeHtml(batchSummary(batch))}</p><button class="review-button control control-outline" id="copy-summary" type="button">Copy summary</button></div><p class="field-help">The summary has counts and time only. It contains no names or answers, and Tally does not send it anywhere.</p>`
       : '<div class="review-card-head"><h2 tabindex="-1">No fields to review</h2></div><p class="completion-copy">Return to the workspace to start another batch.</p>';
+    $('#copy-summary')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(`Tally batch summary: ${batchSummary(batch)}`);
+        toast('Summary copied');
+      } catch {
+        toast('Copying is blocked in this browser. Select the summary text instead.');
+      }
+    });
     return;
   }
-  const sourceNote = field.status === 'pending' ? 'Compare the handwriting with the extracted value.' : `Decision saved: ${fieldStatuses[field.status].toLowerCase()}.`;
+  const unaligned = field.quality?.alignment?.ok === false;
+  const setAside = state.setAside.has(field.id);
+  const uncertain = field.status === 'pending' && (unaligned || setAside || !isQuick(field) || !field.value);
+  let flagReason = '';
+  if (field.status === 'pending') {
+    if (unaligned) flagReason = 'This page did not line up automatically. Read the answer from the full scan below.';
+    else if (setAside) flagReason = 'Set aside during quick check. Compare carefully against the handwriting.';
+    else if (!field.value) flagReason = 'Nothing was read here. Type the answer, or mark blank or illegible.';
+    else if (digitNote(field.type, field.value)) flagReason = digitNote(field.type, field.value);
+    else if (field.tier !== 'glance' && Number(field.confidence) < 0.6) flagReason = 'Low confidence reading. Check closely against the handwriting.';
+    else if (field.tier !== 'glance') flagReason = 'Needs a closer look. Compare the handwriting before confirming.';
+  }
+  const sourceNote = flagReason || (field.status === 'pending' ? 'Compare the handwriting with what Tally read.' : `Decision saved: ${fieldStatuses[field.status].toLowerCase()}.`);
   const imageMarkup = field.context_url ? imageTag(field.context_url, `Handwritten entry and nearby rows for ${field.label}`) : imageTag(field.image_url, `Original form for ${field.label}`);
-  const inputAttributes = 'class="value-input" id="value-input" aria-keyshortcuts="Enter" aria-labelledby="value-label review-field-title" aria-describedby="value-help value-error"';
+  const inputAttributes = `class="value-input${uncertain ? ' uncertain' : ''}" id="value-input" aria-keyshortcuts="Enter" aria-labelledby="value-label review-field-title" aria-describedby="value-help value-error"`;
   // A printed box has two answers. A list keeps the exported values consistent.
   const valueControl = field.type === 'checkbox'
     ? `<select ${inputAttributes}>${['', 'checked', 'unchecked'].map(option => `<option value="${option}"${option === field.value ? ' selected' : ''}>${{'': 'Choose', checked: 'Checked', unchecked: 'Unchecked'}[option]}</option>`).join('')}</select>`
@@ -912,9 +1109,9 @@ function renderReview() {
       </div>
       <div class="review-editor">
         <div class="value-block">
-          <label id="value-label" for="value-input">Extracted value</label>
+          <label id="value-label" for="value-input">What Tally read</label>
           ${valueControl}
-          <p class="field-help" id="value-help">${sourceNote}</p>
+          <p class="${uncertain ? 'field-help value-flag' : 'field-help'}" id="value-help">${sourceNote}</p>
           <p class="form-error" id="value-error" role="alert"></p>
         </div>
         <div class="decision-buttons">
@@ -931,6 +1128,7 @@ function renderReview() {
   $('#value-input').addEventListener('input', () => {
     $('#value-error').textContent = '';
     $('#value-input').removeAttribute('aria-invalid');
+    if (field.status === 'pending') $('#value-help').textContent = digitNote(field.type, $('#value-input').value) || 'Compare the handwriting with what you typed.';
   });
   hydrateProtectedImages(focused);
   void ensureLock(field);
@@ -952,7 +1150,7 @@ $('#field-queue').addEventListener('click', async event => {
   const button = event.target.closest('[data-index]');
   if (!button || state.saving) return;
   state.index = Number(button.dataset.index);
-  state.quickSkipped = true;
+  state.inspectingField = true;
   if (window.matchMedia('(max-width: 680px)').matches) $('#queue-details').open = false;
   renderReview();
   focusCurrentReview();
@@ -991,6 +1189,7 @@ async function decide(action) {
     await saveDecision(field, value, action);
     state.batch = await api(`/api/batches/${encodeURIComponent(state.batch.id)}`);
     state.items = allReviewItems();
+    state.inspectingField = false;
     state.index = firstPendingIndex(state.items, state.index + 1);
     await persistCursor(state.items[state.index]?.id || null);
     if (state.view === 'review') {
@@ -1040,7 +1239,7 @@ async function undoLastDecision() {
     state.items = allReviewItems();
     state.index = state.items.findIndex(item => item.id === field.id);
     state.setAside.add(field.id);
-    state.quickSkipped = true;
+    state.inspectingField = true;
     await persistCursor(field.id);
     if (state.view === 'review') {
       renderReview();
@@ -1059,7 +1258,9 @@ function selectFiles(files) {
   const types = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
   state.files = [...files].filter(file => {
     let reason = '';
-    if (!supported.test(file.name) || (file.type && !types.has(file.type))) reason = 'Use PDF, PNG, JPG, or WebP.';
+    const heic = /\.(heic|heif)$/i.test(file.name);
+    if (heic && !state.readsHeic) reason = 'This computer cannot open iPhone HEIC photos. Convert it to JPG first.';
+    else if (!heic && (!supported.test(file.name) || (file.type && !types.has(file.type)))) reason = 'Use a PDF or a photo (JPG, PNG, WebP, HEIC).';
     else if (!file.size) reason = 'The file is empty.';
     else if (file.size > 15 * 1024 * 1024) reason = 'The file exceeds 15 MB.';
     if (reason) errors.push(`${file.name}: ${reason}`);
@@ -1090,8 +1291,8 @@ async function submitBatch(sample) {
   const button = $('#start-button');
   const sampleButton = $('#use-sample');
   syncActionStates();
-  button.querySelector('span').textContent = 'Extracting…';
-  setSampleButtonLabel(sampleButton, 'Extracting…');
+  button.querySelector('span').textContent = 'Reading…';
+  setSampleButtonLabel(sampleButton, 'Reading…');
   const errorStatus = $(sample ? '#local-readiness' : '#upload-error');
   errorStatus.textContent = '';
   const data = new FormData();
@@ -1112,7 +1313,7 @@ async function submitBatch(sample) {
     errorStatus.textContent = error.message;
     errorStatus.classList.add('warning');
   } finally {
-    button.querySelector('span').textContent = 'Run extraction';
+    button.querySelector('span').textContent = 'Read these forms';
     state.uploading = false;
     renderFiles();
     syncActionStates();
@@ -1144,6 +1345,12 @@ $('#access-token-form').addEventListener('submit', event => {
 });
 $('#back-button').addEventListener('click', () => goToWorkspaceView('work'));
 $('#undo-decision').addEventListener('click', undoLastDecision);
+$('#resume-quick')?.addEventListener('click', () => {
+  state.inspectingField = false;
+  state.quickSkippedForms.clear();
+  renderReview();
+  focusCurrentReview();
+});
 $('#next-field').addEventListener('click', () => moveToNextPending(state.index + 1));
 $('#queue-details').open = !window.matchMedia('(max-width: 680px)').matches;
 
@@ -1178,7 +1385,7 @@ async function initializeWorkspace() {
   else if (pageParams.get('view') === 'review') { renderReview(); showView('review'); }
   else if (ready) loadBatches();
   else {
-    $('#sample-picker-list').textContent = 'Sample extraction runs on the local Python service. Try the browser demo to test quick check without installing anything.';
+    $('#sample-picker-list').textContent = 'Practice forms need Tally running on your computer. Try the browser demo to test quick check without installing anything.';
     $('#batch-list').setAttribute('aria-busy', 'false');
     $('#batch-list').innerHTML = '<p class="empty-state">Start ./dev.sh on your computer to upload and review batches.</p>';
   }

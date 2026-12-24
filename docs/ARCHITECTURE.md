@@ -68,4 +68,4 @@ A killed process resumes extraction from the first unread form. A page that will
 
 ## Known limits
 
-Layouts are one page each, and scans must be upright. One user. Source images are ordinary files until review ends, and the encryption key sits beside the database, so use an encrypted disk. Four sign-in attendees export as columns of one row.
+Layouts are one page each. Upright scans align directly; sideways (90°/270°) and upside-down (180°) scans retry rotated orientations during alignment. One user. Source images are ordinary files until review ends, and the encryption key sits beside the database, so use an encrypted disk. Sign-in sheets export one line per person when `people=true`; the API default is still one row per form.

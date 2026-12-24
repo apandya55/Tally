@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import io
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +51,7 @@ def image_quality(image: Image.Image) -> dict[str, Any]:
                 "steady the phone and change angle"
             )
         if border_dark > max(0.025, inner_dark * 1.8):
-            issues.append("form may be cropped at an edge; retake with all corners visible")
+            issues.append(CROP_GUESS)
         return {
             "ok": not issues,
             "issues": issues,
@@ -71,6 +74,40 @@ def image_quality_bytes(raw: bytes):
         return {"ok": False, "issues": ["file is not a readable image"]}
 
 
+CROP_GUESS = "form may be cropped at an edge; retake with all corners visible"
+HEIC_SUFFIXES = {".heic", ".heif"}
+SIPS = shutil.which("sips", path="/usr/bin")  # comes with macOS
+
+
+def reads_heic() -> bool:
+    return SIPS is not None
+
+
+def heic_to_jpeg(raw: bytes) -> bytes:
+    """Convert an iPhone photo with the Mac's own converter, which only works on files."""
+    if not SIPS:
+        raise HTTPException(
+            400,
+            "This computer cannot open iPhone HEIC photos. Convert the photo to JPG "
+            "(or set iPhone Camera -> Formats -> Most Compatible) and try again.",
+        )
+    try:
+        if raw[4:8] != b"ftyp":
+            raise ValueError("not a HEIC file")
+        with tempfile.TemporaryDirectory(prefix="heic-") as folder:
+            source, result = Path(folder) / "photo.heic", Path(folder) / "photo.jpg"
+            source.write_bytes(raw)
+            subprocess.run(
+                [SIPS, "-s", "format", "jpeg", "-s", "formatOptions", "95", str(source), "--out", str(result)],
+                check=True,
+                capture_output=True,
+                timeout=60,
+            )
+            return result.read_bytes()
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise HTTPException(400, "This HEIC photo could not be read. Save it as JPG and try again.") from exc
+
+
 def expand_upload(
     filename: str, raw: bytes, *, max_pages: int = MAX_BATCH_PAGES, max_output_bytes: int = MAX_BATCH_BYTES
 ):
@@ -80,6 +117,8 @@ def expand_upload(
     addresses, or other sensitive notes entered by a scanner workflow.
     """
     suffix = Path(filename or "form.jpg").suffix.lower()
+    if suffix in HEIC_SUFFIXES:
+        raw, suffix = heic_to_jpeg(raw), ".jpg"
     if suffix != ".pdf":
         try:
             with Image.open(io.BytesIO(raw)) as source:
@@ -119,6 +158,9 @@ def expand_upload(
         import fitz
 
         document = fitz.open(stream=raw, filetype="pdf")
+        if document.needs_pass:
+            document.close()
+            raise HTTPException(400, "This PDF has a password. Save a copy without a password and retry.")
         if document.page_count > max_pages:
             document.close()
             raise HTTPException(413, f"A batch can contain at most {MAX_BATCH_PAGES} pages")
@@ -139,7 +181,11 @@ def expand_upload(
             raise ValueError("PDF has no pages")
         return pages
     except ImportError as exc:
-        raise HTTPException(500, "PDF support needs the local PyMuPDF dependency") from exc
+        raise HTTPException(
+            503,
+            "PDF uploads need PyMuPDF, which is missing from this Python environment. "
+            "Re-run ./dev.sh to reinstall dependencies, or upload PNG or JPG images instead.",
+        ) from exc
     except HTTPException:
         raise
     except Exception as exc:

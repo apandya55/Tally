@@ -60,3 +60,6 @@ playwright-report/
 *.swo
 *.iml
 .vercel
+
+# Outreach lists hold third-party staff emails; keep out of the public repo
+outreach/

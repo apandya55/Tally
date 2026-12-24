@@ -179,6 +179,9 @@
   transition: background-color 120ms ease-out;
 }
 .queue-item.active { background: var(--pen-wash); box-shadow: inset 3px 0 0 var(--pen); }
+.queue-item.needs-check { box-shadow: inset 3px 0 0 #b45309; }
+.queue-item.needs-check span { color: #92400e; font-weight: 500; }
+.queue-item.done { opacity: .72; }
 .queue-item strong { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .queue-item span { color: var(--pencil); font-size: 14px; }
 .retention-note { display: grid; gap: 2px; margin-top: 16px; color: var(--pencil); font-size: 14px; }
@@ -198,6 +201,8 @@
 .review-editor { padding-top: 14px; }
 .value-block { display: grid; gap: 4px; margin-bottom: 20px; }
 .value-input { min-height: 68px; border-bottom: 2px solid var(--ink); font: 500 34px / 1.2 var(--mono); letter-spacing: -.03em; }
+.value-input.uncertain { background: #fef8ec; border-bottom-color: #b45309; padding-inline: 10px; }
+.value-flag { color: #92400e; font-weight: 500; }
 .value-input:focus-visible { outline: 3px solid var(--pen); outline-offset: 4px; }
 select.value-input { font-size: 28px; max-width: 360px; background-size: 18px; }
 .decision-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
@@ -209,6 +214,8 @@ select.value-input { font-size: 28px; max-width: 360px; background-size: 18px; }
 .review-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .review-footer:not(:has(button:not([hidden]))) { display: none; }
 .completion-copy { color: var(--pencil); }
+.batch-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 20px 0 8px; font-variant-numeric: tabular-nums; }
+.batch-summary p { flex: 1 1 280px; }
 
 /* Quick check rows show the writing, Tally's guess, and a box for mistakes. */
 .quick-help { margin: -8px 0 20px; color: var(--pencil); }
@@ -251,7 +258,15 @@ select.value-input { font-size: 28px; max-width: 360px; background-size: 18px; }
 /* Exporting */
 .export-section { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; margin-top: 48px; padding-top: 20px; border-top: 2px solid var(--ink); }
 .export-section p { margin-top: 4px; color: var(--pencil); }
+.export-clean { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--pencil); font-size: 14px; font-weight: 400; cursor: pointer; }
+.export-clean input { width: 18px; height: 18px; min-height: 0; accent-color: var(--pen); flex: none; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Shown when a batch was uploaded under the wrong form */
+.inline-action { min-height: 0; padding: 0; border: 0; background: none; color: var(--pen); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wrong-layout { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 20px; margin-top: 24px; }
+.wrong-layout .field-row { flex: 0 1 320px; }
+.wrong-layout-more { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 24px; }
 
 /* Layout editor bits */
 .layout-intro { margin-bottom: 24px; }
