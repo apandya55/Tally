@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.5.0';
 export const REPOSITORY_URL = 'https://github.com/apandya55/Tally';
 export const LOCAL_WORKSPACE_URL = 'http://localhost:8000/app';
 export const LOCAL_SETUP_COMMANDS = [
@@ -19,8 +19,13 @@ export const SITE_URL = (
 ).replace(/\/+$/, '');
 export const METADATA_BASE = SITE_URL || 'http://localhost:8000';
 export const CONTACT_URL = `${REPOSITORY_URL}/issues`;
+// The double-click download, attached to the matching GitHub release.
+export const DOWNLOAD_URL = (
+  process.env.NEXT_PUBLIC_DOWNLOAD_URL || `${REPOSITORY_URL}/releases/download/v${APP_VERSION}/Tally-${APP_VERSION}.zip`
+).trim();
 export const BENCHMARK_URL = `${REPOSITORY_URL}/blob/main/docs/BENCHMARK.md`;
-export const PILOT_CONTACT_URL = `${CONTACT_URL}/new?title=Supervised%20Tally%20pilot`;
+export const PILOT_EMAIL = 'arnav@arnavpandya.com';
+export const PILOT_CONTACT_URL = `mailto:${PILOT_EMAIL}?subject=${encodeURIComponent('Free 15-minute Tally setup')}&body=${encodeURIComponent('Organization:\nWhat kind of form you retype:\nAbout how many a week:\nMac or Windows:\nGood times for a call:\n\nPlease don’t attach forms with real people’s information.')}`;
 export const OG_IMAGE_URL = SITE_URL ? siteUrl('/og.png') : '/og.png';
 
 export function siteUrl(path = '/') {

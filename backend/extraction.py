@@ -10,6 +10,7 @@ from PIL import Image
 from eval import layouts
 from eval.confidence import Evidence, glance_cutoff, probability_correct
 from eval.handwriting import ALLOWED, load_model
+from eval.layouts import table_cells
 from eval.pipeline import (
     AppleVisionEngine,
     LocalVLMEngine,
@@ -96,7 +97,28 @@ def read_custom_field(
         text, confidence, tier = read_field(crop, spec.field_type, scale, (1, 1))
         if not clean:
             tier = "check"
-    return text, confidence, tier if layout.quick_check else "check"
+    return text, confidence, tier
+
+
+def _hold_for_review(fields: list[dict[str, Any]]) -> None:
+    """Send an added form's answers to be checked one at a time, except its empty lines.
+
+    Quick check scores were not measured on added forms, so people opt in per layout.
+    Finding no ink does not use those scores. When every cell on a line of a sign-in
+    sheet is empty, the line goes to the quick check, where each cell is still shown.
+    """
+    lines: dict[int, list[dict[str, Any]]] = {}
+    for position, (row, _) in table_cells([field["label"] for field in fields]).items():
+        lines.setdefault(row, []).append(fields[position])
+    empty = {
+        field["id"]
+        for line in lines.values()
+        if all(field["tier"] == "glance" and field["extracted"] in {"", "unchecked"} for field in line)
+        for field in line
+    }
+    for field in fields:
+        if field["id"] not in empty:
+            field["tier"] = "check"
 
 
 def extract_fields(form_id: str, template_id: str, image: Image.Image | None) -> list[dict[str, Any]]:
@@ -138,4 +160,6 @@ def extract_fields(form_id: str, template_id: str, image: Image.Image | None) ->
                 "reviewed_at": None,
             }
         )
+    if is_custom and not template.quick_check:
+        _hold_for_review(fields)
     return fields

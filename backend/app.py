@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import importlib.util
 import io
 import json
 import logging
@@ -26,24 +27,28 @@ from pydantic import BaseModel, Field
 from starlette.formparsers import MultiPartParser
 
 from backend import forms as form_files
-from backend.exporting import build_table, to_csv, to_xlsx
+from backend.exporting import build_table, has_people_rows, has_whole_names, people_count, to_csv, to_xlsx
 from backend.extraction import HANDWRITING, TESSERACT, VISION, engines_ready, extract_fields
 from backend.imaging import (
+    CROP_GUESS,
+    HEIC_SUFFIXES,
     MAX_BATCH_BYTES,
     MAX_BATCH_PAGES,
     expand_upload,
     image_quality,
     image_quality_bytes,
+    reads_heic,
     trim_blank_right,
 )
 from backend.security import LocalRequestGuard, UploadBodyLimit, configured_access_token
 from eval import layouts
-from eval.alignment import align_to_template, warp_to_template
+from eval.alignment import align_to_template, fields_outside, warp_to_template
+from eval.handwriting import load_confidence
 from eval.pipeline import normalize_value
 from tools.synth.templates import TEMPLATES
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 SAMPLE_DIR = ROOT / "samples"
 SAMPLE_MANIFEST = SAMPLE_DIR / "manifest.json"
 DATA_DIR = Path(os.environ.get("TALLY_DATA_DIR", ROOT / ".tally-data"))
@@ -71,6 +76,10 @@ except OSError:
 class Decision(BaseModel):
     action: str = Field(pattern="^(confirm|correct|blank|illegible|undo)$")
     value: str | None = None
+
+
+class LayoutChoice(BaseModel):
+    template_id: str = Field(max_length=80)
 
 
 class LockRequest(BaseModel):
@@ -379,6 +388,7 @@ SAMPLE_BATCHES = load_sample_batches()
 async def lifespan(app: FastAPI):
     worker = threading.Thread(target=_resume_processing_batches, name="tally-resume", daemon=True)
     worker.start()
+    threading.Thread(target=VISION.warm_up, name="tally-warm-up", daemon=True).start()
     yield
 
 
@@ -421,6 +431,31 @@ def template_json(template_id: str):
     }
 
 
+CUT_OFF = "part of the form is outside the picture"
+
+
+def _record_alignment(quality: dict[str, Any], aligned, template_id: str) -> None:
+    quality["alignment"] = {
+        "ok": aligned.ok,
+        "inliers": aligned.inliers,
+        "note": aligned.note,
+        "matrix": aligned.matrix,
+        "rotation": aligned.rotation,
+    }
+    issues = quality.get("issues", [])
+    if aligned.ok:
+        # Dark edges are only a guess at cropping. Now the page position is known, so check it.
+        issues = [issue for issue in issues if issue != CROP_GUESS]
+        missing = fields_outside(template_id, aligned.matrix)
+        if missing:
+            named = ", ".join(missing[:3]) + (f" and {len(missing) - 3} more" if len(missing) > 3 else "")
+            issues.append(f"{CUT_OFF} ({named}). Retake it with all four corners showing")
+    else:
+        issues = [*issues, aligned.note]
+    quality["issues"] = issues
+    quality["ok"] = not issues
+
+
 def _extract_fields(form_id: str, batch_id: str, path: Path | None, template_id: str):
     image = None
     if path and path.exists():
@@ -436,15 +471,7 @@ def _extract_fields(form_id: str, batch_id: str, path: Path | None, template_id:
             if not row:
                 return
             quality = json.loads(row["quality"])
-            quality["alignment"] = {
-                "ok": aligned.ok,
-                "inliers": aligned.inliers,
-                "note": aligned.note,
-                "matrix": aligned.matrix,
-            }
-            if not aligned.ok:
-                quality["issues"] = [*quality.get("issues", []), aligned.note]
-                quality["ok"] = False
+            _record_alignment(quality, aligned, template_id)
             conn.execute("UPDATE forms SET quality = ? WHERE id = ?", (json.dumps(quality), form_id))
     # OCR can take a while. Dont hold up SQLite writes so someone can save while
     # another batch is still being read.
@@ -479,11 +506,22 @@ def _extract_fields(form_id: str, batch_id: str, path: Path | None, template_id:
             )
 
 
+def _missing_dependencies() -> list[str]:
+    checks = (
+        ("cv2", "OpenCV (page alignment)"),
+        ("fitz", "PyMuPDF (PDF support)"),
+        ("openpyxl", "openpyxl (Excel export)"),
+        ("cryptography", "cryptography (encrypted storage)"),
+    )
+    return [label for module, label in checks if importlib.util.find_spec(module) is None]
+
+
 @app.get("/api/health")
 def health():
     storage_paths = (DATA_DIR, UPLOAD_DIR, TEMP_DIR)
     storage_ready = all(path.exists() and os.access(path, os.W_OK) for path in storage_paths)
     cipher_ready = _cipher() is not None
+    missing = _missing_dependencies()
     return {
         "ok": True,
         "ready": storage_ready,
@@ -492,13 +530,16 @@ def health():
         "local_only": True,
         "network_calls": 0,
         "handwriting_model": HANDWRITING is not None,
+        "confidence_model": bool(load_confidence()),
         "tesseract": TESSERACT.available,
         "apple_vision": VISION.available,
         "ocr_available": engines_ready(),
+        "missing_dependencies": missing,
         "retained_values_encrypted": cipher_ready,
         "access_token_required": bool(configured_access_token()),
         "storage_writable": storage_ready,
         "engine_note": engine_note(),
+        "reads_heic": reads_heic(),
     }
 
 
@@ -663,7 +704,7 @@ async def create_batch(
     expanded_bytes = 0
     for upload in files:
         suffix = Path(upload.filename or "form.jpg").suffix.lower()
-        if suffix not in {".jpg", ".jpeg", ".png", ".webp", ".pdf"}:
+        if suffix not in {".jpg", ".jpeg", ".png", ".webp", ".pdf", *HEIC_SUFFIXES}:
             raise HTTPException(400, f"Unsupported image type: {suffix}. Use PDF, JPG, PNG, or WebP")
         raw = await upload.read()
         if len(raw) > 15 * 1024 * 1024:
@@ -836,15 +877,7 @@ def _process_volatile_batch(batch_id: str):
             if image:
                 aligned = align_to_template(image, template_id)
                 image = aligned.image if aligned.ok else None
-                form["quality"]["alignment"] = {
-                    "ok": aligned.ok,
-                    "inliers": aligned.inliers,
-                    "note": aligned.note,
-                    "matrix": aligned.matrix,
-                }
-                if not aligned.ok:
-                    form["quality"]["issues"] = [*form["quality"].get("issues", []), aligned.note]
-                    form["quality"]["ok"] = False
+                _record_alignment(form["quality"], aligned, template_id)
             fields = extract_fields(form_id, template_id, image)
             form["fields"] = fields
             form["status"] = "ready" if form["quality"].get("ok") else "quality_warning"
@@ -860,6 +893,69 @@ def _process_volatile_batch(batch_id: str):
         batch = VOLATILE.get(batch_id)
         if batch:
             batch["status"] = "review"
+
+
+@app.get("/api/batches/{batch_id}/layout-match")
+def match_layout(batch_id: str):
+    """Find the layout a page does fit, for a batch uploaded under the wrong one."""
+    with db() as conn:
+        batch = conn.execute("SELECT template_id FROM batches WHERE id = ? AND status = 'review'", (batch_id,)).fetchone()
+        rows = conn.execute("SELECT image_path, quality FROM forms WHERE batch_id = ? ORDER BY rowid", (batch_id,)).fetchall()
+    if not batch:
+        raise HTTPException(404, "Batch not found")
+    path = next(
+        (
+            Path(row["image_path"])
+            for row in rows
+            if row["image_path"] and json.loads(row["quality"]).get("alignment", {}).get("ok") is False
+        ),
+        None,
+    )
+    if path is None or not path.exists():
+        return {"template_id": None}
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+    # A person's own layouts first: they made them because they use them.
+    for template_id in [*(layout.template_id for layout in layouts.custom()), *layouts.TEMPLATES]:
+        if template_id != batch["template_id"] and align_to_template(image, template_id).ok:
+            return {"template_id": template_id}
+    return {"template_id": None}
+
+
+@app.post("/api/batches/{batch_id}/layout")
+def change_layout(batch_id: str, choice: LayoutChoice, background_tasks: BackgroundTasks):
+    """Read a batch again with another layout. Refused once anyone has reviewed a field."""
+    title = template_json(choice.template_id)["title"]
+    with db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        batch = conn.execute("SELECT * FROM batches WHERE id = ?", (batch_id,)).fetchone()
+        if not batch:
+            raise HTTPException(404, "Batch not found")
+        if batch["status"] != "review":
+            raise HTTPException(409, "Tally is still reading this batch. Try again when it finishes.")
+        reviewed = conn.execute(
+            "SELECT 1 FROM fields JOIN forms ON forms.id = fields.form_id WHERE batch_id = ? AND fields.status != 'pending'",
+            (batch_id,),
+        ).fetchone()
+        if reviewed:
+            raise HTTPException(409, "Some answers are already reviewed. Undo them, or upload the scans again as a new batch.")
+        forms = conn.execute("SELECT id, image_path, quality FROM forms WHERE batch_id = ?", (batch_id,)).fetchall()
+        if not forms or any(not form["image_path"] or not Path(form["image_path"]).exists() for form in forms):
+            raise HTTPException(409, "The scans are no longer here. Upload them again with the right layout.")
+        for form in forms:
+            quality = json.loads(form["quality"])
+            note = quality.pop("alignment", {}).get("note")
+            quality["issues"] = [issue for issue in quality.get("issues", []) if issue != note and not issue.startswith(CUT_OFF)]
+            quality["ok"] = not quality["issues"]
+            conn.execute("UPDATE forms SET quality = ?, status = 'queued' WHERE id = ?", (json.dumps(quality), form["id"]))
+        old = layouts.find(batch["template_id"])
+        name = title if old and batch["name"] == old.title else batch["name"]
+        conn.execute(
+            "UPDATE batches SET template_id = ?, name = ?, status = 'processing', processed_forms = 0, last_field_id = NULL WHERE id = ?",
+            (choice.template_id, name, batch_id),
+        )
+    background_tasks.add_task(_process_persistent_batch, batch_id)
+    return batch_detail(batch_id)
 
 
 def _resume_processing_batches():
@@ -936,6 +1032,9 @@ def batch_detail(batch_id: str):
         "pending_review": pending,
         "last_field_id": batch["last_field_id"],
         "engine_note": engine_note(),
+        "people_rows": any(has_people_rows(form) for form in by_form.values()),
+        "whole_names": any(has_whole_names(form) for form in by_form.values()),
+        "people_count": people_count(list(by_form.values())) if not pending else None,
         "forms": list(by_form.values()),
     }
     if cleanup_warning:
@@ -950,11 +1049,17 @@ def volatile_detail(batch_id: str):
         raise HTTPException(404, "Batch not found")
     fields = [f for form in batch["forms"] for f in form["fields"]]
     pending = sum(1 for f in fields if f["status"] == "pending")
+    people = [
+        {**form, "fields": [{**field, "value": field.get("extracted", "")} for field in form["fields"]]} for form in batch["forms"]
+    ]
     return {
         **{k: v for k, v in batch.items() if k != "forms"},
         "engine_note": engine_note(),
         "field_count": len(fields),
         "pending_review": pending,
+        "people_rows": any(has_people_rows(form) for form in people),
+        "whole_names": any(has_whole_names(form) for form in people),
+        "people_count": people_count(people) if not pending else None,
         "forms": [
             {
                 **form,
@@ -1120,7 +1225,7 @@ def field_context(form_id: str, field_id: str, tight: bool = False):
     # Use the same warp as extraction so this is the crop OCR actually saw.
     alignment = quality.get("alignment", {})
     if alignment.get("matrix") and template is not None:
-        image = warp_to_template(image, template_id, alignment["matrix"])
+        image = warp_to_template(image, template_id, alignment["matrix"], rotation=alignment.get("rotation", 0))
     else:
         # Old batches dont have a saved warp, and some pages didnt line up.
         aligned = None if alignment.get("ok") is False else align_to_template(image, template_id)
@@ -1470,6 +1575,9 @@ def export_batch(
     format: str = "csv",
     columns: str | None = Query(default=None),
     headings: str = "ids",
+    include_meta: bool = True,
+    people: bool = False,
+    split_names: bool = False,
 ):
     detail = batch_detail(batch_id)
     if format not in {"csv", "xlsx"}:
@@ -1485,10 +1593,22 @@ def export_batch(
     if headings not in {"ids", "labels"}:
         raise HTTPException(400, "headings must be ids or labels")
     try:
-        table = build_table(detail["forms"], headings=headings, columns=columns)
+        table = build_table(
+            detail["forms"],
+            headings=headings,
+            columns=columns,
+            include_meta=include_meta,
+            people=people,
+            split_names=split_names,
+        )
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    payload, media_type = to_csv(table, headings) if format == "csv" else to_xlsx(table)
+    try:
+        payload, media_type = (
+            to_csv(table, headings) if format == "csv" else to_xlsx(table, include_meta=include_meta)
+        )
+    except (ImportError, RuntimeError) as exc:
+        raise HTTPException(503, str(exc)) from exc
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     return Response(
         payload,

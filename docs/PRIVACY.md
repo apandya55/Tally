@@ -8,11 +8,13 @@ Tally serves the browser and runs its built-in text recognition on the same comp
 
 The default data directory is `.tally-data/` in the project folder. Set `TALLY_DATA_DIR` before starting Tally to use a different location. Keep that folder on an encrypted disk with access limited to the people who need it.
 
+After a review, Tally shows a summary with counts and active review time. The time is kept in that browser until you delete the batch. The summary holds no answers, and it leaves the computer only if someone copies it.
+
 ## Retention
 
 New uploads use **Delete after review**. Tally removes source images when you finish checking all required fields or delete the last unreviewed form. It keeps encrypted field values and review history until you delete the batch, so you can export or make corrections later. Undoing a decision after review leaves the source images deleted.
 
-Workspace sample batches stay in process memory and disappear when deleted or when Tally stops. Existing batches preserve their original retention settings, shown in review. API clients can select memory-only storage. Keep-until-deleted storage requires the operator to set `TALLY_ALLOW_KEEP_UNTIL_DELETED=1`.
+iPhone HEIC photos are converted by a macOS tool that only works on files, so the photo is written to a private temporary folder for a moment and deleted once it is converted. Workspace sample batches stay in process memory and disappear when deleted or when Tally stops. Existing batches preserve their original retention settings, shown in review. API clients can select memory-only storage. Keep-until-deleted storage requires the operator to set `TALLY_ALLOW_KEEP_UNTIL_DELETED=1`.
 
 Tally deletes data based on review status and your actions. Delete downloaded spreadsheets, backups, screenshots, and shared copies separately.
 

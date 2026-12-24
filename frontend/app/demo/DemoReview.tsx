@@ -119,7 +119,7 @@ export function DemoReview() {
           <Image src={field.image} width={field.width} height={field.height} loading="eager" alt={`Handwritten ${field.label.toLowerCase()} on the sample form`} />
         </div>
         <div className="demo-read">
-          <label className="demo-field-label" htmlFor="demo-value">Extracted value</label>
+          <label className="demo-field-label" htmlFor="demo-value">What Tally read</label>
           <input id="demo-value" className={changed ? 'changed' : undefined} type="text" value={value} autoComplete="off" aria-describedby="demo-error"
             aria-invalid={Boolean(error)} onChange={event => { setValue(event.target.value); setError(''); }} />
           <p className="form-error" id="demo-error" role="alert">{error}</p>

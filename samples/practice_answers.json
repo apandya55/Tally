@@ -1,0 +1,1010 @@
+{
+ "practice_pantry_intake_scan.png": {
+  "template": "pantry_intake",
+  "difficulty": "flatbed-hard",
+  "writer": "f2342_82",
+  "fields": [
+   {
+    "field_id": "pi_date",
+    "field_type": "date",
+    "true_value": "2-14-25",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_firstname",
+    "field_type": "name",
+    "true_value": "Gunta",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_lastname",
+    "field_type": "name",
+    "true_value": "Grast",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_address",
+    "field_type": "address",
+    "true_value": "8334 Elm Pl",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_city",
+    "field_type": "city",
+    "true_value": "Riverton",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_zip",
+    "field_type": "zip",
+    "true_value": "00298",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "pi_phone",
+    "field_type": "phone",
+    "true_value": "583-6150",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "pi_hhsize",
+    "field_type": "integer",
+    "true_value": "2",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_adults",
+    "field_type": "integer",
+    "true_value": "2",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_children",
+    "field_type": "integer",
+    "true_value": "0",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_seniors",
+    "field_type": "integer",
+    "true_value": "1",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_gluten",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_vegetarian",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_diabetic",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_notes",
+    "field_type": "free_text",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_signature",
+    "field_type": "name",
+    "true_value": "Gunta Grast",
+    "is_blank": false,
+    "source": "composed"
+   }
+  ]
+ },
+ "practice_event_signin_scan.png": {
+  "template": "event_signin",
+  "difficulty": "flatbed-medium",
+  "writer": "f2321_84",
+  "fields": [
+   {
+    "field_id": "es_event",
+    "field_type": "event_name",
+    "true_value": "Winter Coat and Grocery Drive",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_date",
+    "field_type": "date",
+    "true_value": "2/18",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r1_name",
+    "field_type": "name",
+    "true_value": "Vexor Trestby",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r1_phone",
+    "field_type": "phone",
+    "true_value": "915-9538",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "es_r1_zip",
+    "field_type": "zip",
+    "true_value": "87345",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "es_r2_name",
+    "field_type": "name",
+    "true_value": "Zolma Nolva",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r2_phone",
+    "field_type": "phone",
+    "true_value": "377-1862",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "es_r2_zip",
+    "field_type": "zip",
+    "true_value": "76625",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "es_r3_name",
+    "field_type": "name",
+    "true_value": "Prela Grast",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r3_phone",
+    "field_type": "phone",
+    "true_value": "843-5466",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "es_r3_zip",
+    "field_type": "zip",
+    "true_value": "94600",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "es_r4_name",
+    "field_type": "name",
+    "true_value": "Amos Lemst",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r4_phone",
+    "field_type": "phone",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r4_zip",
+    "field_type": "zip",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   }
+  ]
+ },
+ "practice_survey_8q_scan.png": {
+  "template": "survey_8q",
+  "difficulty": "flatbed-easy",
+  "writer": "f2180_96",
+  "fields": [
+   {
+    "field_id": "sv_date",
+    "field_type": "date",
+    "true_value": "9/12",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_name",
+    "field_type": "name",
+    "true_value": "Kessa Xuntby",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q1",
+    "field_type": "frequency",
+    "true_value": "Monthly",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q2a",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2b",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2c",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2d",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q3",
+    "field_type": "distance",
+    "true_value": "7 mi",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q4",
+    "field_type": "integer",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q5a",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q5b",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q5c",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q6",
+    "field_type": "free_text",
+    "true_value": "A neighbor",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q7",
+    "field_type": "free_text",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q8",
+    "field_type": "yes_no",
+    "true_value": "Y",
+    "is_blank": false,
+    "source": "composed"
+   }
+  ]
+ },
+ "practice_pantry_intake_photo.png": {
+  "template": "pantry_intake",
+  "difficulty": "photo-easy",
+  "writer": "f2428_96",
+  "fields": [
+   {
+    "field_id": "pi_date",
+    "field_type": "date",
+    "true_value": "2/19",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_firstname",
+    "field_type": "name",
+    "true_value": "Winta",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_lastname",
+    "field_type": "name",
+    "true_value": "Obtun",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_address",
+    "field_type": "address",
+    "true_value": "7530 Hill St",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_city",
+    "field_type": "city",
+    "true_value": "Cedar Falls",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_zip",
+    "field_type": "zip",
+    "true_value": "32501",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "pi_phone",
+    "field_type": "phone",
+    "true_value": "814-8072",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "pi_hhsize",
+    "field_type": "integer",
+    "true_value": "4",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_adults",
+    "field_type": "integer",
+    "true_value": "3",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_children",
+    "field_type": "integer",
+    "true_value": "1",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_seniors",
+    "field_type": "integer",
+    "true_value": "0",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_gluten",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_vegetarian",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_diabetic",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_notes",
+    "field_type": "free_text",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_signature",
+    "field_type": "name",
+    "true_value": "Winta Obtun",
+    "is_blank": false,
+    "source": "composed"
+   }
+  ]
+ },
+ "practice_event_signin_photo.png": {
+  "template": "event_signin",
+  "difficulty": "photo-hard",
+  "writer": "f2397_92",
+  "fields": [
+   {
+    "field_id": "es_event",
+    "field_type": "event_name",
+    "true_value": "Saturday Distribution",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_date",
+    "field_type": "date",
+    "true_value": "8-2-25",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r1_name",
+    "field_type": "name",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r1_phone",
+    "field_type": "phone",
+    "true_value": "461-6170",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "es_r1_zip",
+    "field_type": "zip",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r2_name",
+    "field_type": "name",
+    "true_value": "Amos Wrelm",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r2_phone",
+    "field_type": "phone",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r2_zip",
+    "field_type": "zip",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r3_name",
+    "field_type": "name",
+    "true_value": "Ravel Jestby",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r3_phone",
+    "field_type": "phone",
+    "true_value": "029-3234",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "es_r3_zip",
+    "field_type": "zip",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r4_name",
+    "field_type": "name",
+    "true_value": "Unna Yestby",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r4_phone",
+    "field_type": "phone",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r4_zip",
+    "field_type": "zip",
+    "true_value": "43156",
+    "is_blank": false,
+    "source": "genuine"
+   }
+  ]
+ },
+ "practice_survey_8q_photo.png": {
+  "template": "survey_8q",
+  "difficulty": "photo-hard",
+  "writer": "f2424_90",
+  "fields": [
+   {
+    "field_id": "sv_date",
+    "field_type": "date",
+    "true_value": "9-20-25",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_name",
+    "field_type": "name",
+    "true_value": "Prela Prest",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q1",
+    "field_type": "frequency",
+    "true_value": "2x/month",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q2a",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2b",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2c",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2d",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q3",
+    "field_type": "distance",
+    "true_value": "2 mi",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q4",
+    "field_type": "integer",
+    "true_value": "3",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q5a",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q5b",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q5c",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q6",
+    "field_type": "free_text",
+    "true_value": "Case worker",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q7",
+    "field_type": "free_text",
+    "true_value": "More fresh produce",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q8",
+    "field_type": "yes_no",
+    "true_value": "Y",
+    "is_blank": false,
+    "source": "composed"
+   }
+  ]
+ },
+ "practice_pantry_intake_faint.png": {
+  "template": "pantry_intake",
+  "difficulty": "scan100-medium",
+  "writer": "f2552_82",
+  "fields": [
+   {
+    "field_id": "pi_date",
+    "field_type": "date",
+    "true_value": "5-10-25",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_firstname",
+    "field_type": "name",
+    "true_value": "Joran",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_lastname",
+    "field_type": "name",
+    "true_value": "Rennst",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_address",
+    "field_type": "address",
+    "true_value": "616 Spruce Pl",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_city",
+    "field_type": "city",
+    "true_value": "Fairview",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_zip",
+    "field_type": "zip",
+    "true_value": "80931",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "pi_phone",
+    "field_type": "phone",
+    "true_value": "583-1221",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "pi_hhsize",
+    "field_type": "integer",
+    "true_value": "3",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_adults",
+    "field_type": "integer",
+    "true_value": "3",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_children",
+    "field_type": "integer",
+    "true_value": "0",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_seniors",
+    "field_type": "integer",
+    "true_value": "3",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_gluten",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_vegetarian",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_diabetic",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "pi_notes",
+    "field_type": "free_text",
+    "true_value": "Vegetarian",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "pi_signature",
+    "field_type": "name",
+    "true_value": "Joran Rennst",
+    "is_blank": false,
+    "source": "composed"
+   }
+  ]
+ },
+ "practice_event_signin_faint.png": {
+  "template": "event_signin",
+  "difficulty": "scan100-medium",
+  "writer": "f2270_87",
+  "fields": [
+   {
+    "field_id": "es_event",
+    "field_type": "event_name",
+    "true_value": "Saturday Distribution",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_date",
+    "field_type": "date",
+    "true_value": "5-12-25",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r1_name",
+    "field_type": "name",
+    "true_value": "Yaret Obtun",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r1_phone",
+    "field_type": "phone",
+    "true_value": "156-4516",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "es_r1_zip",
+    "field_type": "zip",
+    "true_value": "02728",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "es_r2_name",
+    "field_type": "name",
+    "true_value": "Betha Yestby",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r2_phone",
+    "field_type": "phone",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r2_zip",
+    "field_type": "zip",
+    "true_value": "21950",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "es_r3_name",
+    "field_type": "name",
+    "true_value": "Joran Lemst",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r3_phone",
+    "field_type": "phone",
+    "true_value": "405-9633",
+    "is_blank": false,
+    "source": "joined"
+   },
+   {
+    "field_id": "es_r3_zip",
+    "field_type": "zip",
+    "true_value": "28942",
+    "is_blank": false,
+    "source": "genuine"
+   },
+   {
+    "field_id": "es_r4_name",
+    "field_type": "name",
+    "true_value": "Winta Rennst",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r4_phone",
+    "field_type": "phone",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "es_r4_zip",
+    "field_type": "zip",
+    "true_value": "09877",
+    "is_blank": false,
+    "source": "genuine"
+   }
+  ]
+ },
+ "practice_survey_8q_faint.png": {
+  "template": "survey_8q",
+  "difficulty": "scan100-medium",
+  "writer": "f2267_78",
+  "fields": [
+   {
+    "field_id": "sv_date",
+    "field_type": "date",
+    "true_value": "3-18-25",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_name",
+    "field_type": "name",
+    "true_value": "Gunta Estum",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q1",
+    "field_type": "frequency",
+    "true_value": "First visit",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q2a",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2b",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2c",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q2d",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q3",
+    "field_type": "distance",
+    "true_value": "2 mi",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q4",
+    "field_type": "integer",
+    "true_value": "3",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q5a",
+    "field_type": "checkbox",
+    "true_value": "checked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q5b",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q5c",
+    "field_type": "checkbox",
+    "true_value": "unchecked",
+    "is_blank": false,
+    "source": "drawn"
+   },
+   {
+    "field_id": "sv_q6",
+    "field_type": "free_text",
+    "true_value": "Flyer at the library",
+    "is_blank": false,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q7",
+    "field_type": "free_text",
+    "true_value": "",
+    "is_blank": true,
+    "source": "composed"
+   },
+   {
+    "field_id": "sv_q8",
+    "field_type": "yes_no",
+    "true_value": "N",
+    "is_blank": false,
+    "source": "composed"
+   }
+  ]
+ }
+}

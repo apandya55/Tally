@@ -5,14 +5,14 @@ import { useState } from 'react';
 
 /** Where each reading sits on the 850 x 1100 pantry form, with the ones checked one at a time marked. */
 const readings: [x: number, y: number, value: string, alone?: boolean][] = [
-  [467, 102, '10/9'], [44, 182, 'Imara', true], [427, 182, 'Cola', true], [44, 264, '6852 Main De', true],
-  [44, 347, 'Cedar Fallśą', true], [512, 347, '62903'], [44, 429, '138-9332'], [469, 429, '55', true],
-  [44, 512, '47', true], [257, 512, '06'], [469, 512, '27'], [64, 593, 'Checked'], [277, 593, 'Unchecked'], [489, 593, 'Unchecked'],
+  [467, 102, '10/9'], [44, 182, 'Imara', true], [427, 182, 'Colva', true], [44, 264, '6852 Main De', true],
+  [44, 347, 'Cedar Falls', true], [512, 347, '62903'], [44, 429, '138-9332'], [469, 429, '2', true],
+  [44, 512, '2', true], [257, 512, '0'], [469, 512, '0'], [64, 593, 'Checked'], [277, 593, 'Unchecked'], [489, 593, 'Unchecked'],
 ];
 
 const pairs: [label: string, image: string, width: number, height: number, read: string][] = [
   ['Date', '/examples/ink-date.webp', 161, 89, '10/9'],
-  ['Last Name', '/examples/ink-lastname.webp', 169, 74, 'Cola'],
+  ['Last Name', '/examples/ink-lastname.webp', 169, 74, 'Colva'],
   ['Street Address', '/examples/ink-address.webp', 468, 79, '6852 Main De'],
   ['ZIP', '/examples/ink-zip.webp', 263, 76, '62903'],
   ['Phone', '/examples/ink-phone.webp', 365, 65, '138-9332'],
@@ -53,7 +53,7 @@ export function CompareSheet() {
           <strong>{read}</strong>
         </li>)}
       </ul>
-      <p className="pairs-note">Two of these are misread. You fix those before you export. Handwriting from NIST SD19, read by Tally on a laptop.</p>
+      <p className="pairs-note">The street is misread: it says Dr. You fix that before you export. Handwriting from NIST SD19, read by Tally on a laptop.</p>
     </div>
   </>;
 }

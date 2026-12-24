@@ -4,6 +4,8 @@ ruff==0.17.3
 pre-commit==4.0.1
 pip-audit==2.10.1
 
-# Benchmarks and the sample generator
+# Benchmarks, tests, and the sample generator
+pytest==9.1.1
+httpx==0.28.1
 scikit-learn==1.9.1
 tqdm==4.70.0

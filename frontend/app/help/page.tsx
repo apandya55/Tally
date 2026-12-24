@@ -8,11 +8,11 @@ const sections = [
     id: 'start', title: 'Your first batch',
     content: <ol>
       <li><a href="#layouts">Add your own form</a>, or print a built-in one: <a href="/forms/pantry_intake.pdf">Pantry intake</a>, <a href="/forms/event_signin.pdf">Event sign-in</a>, or <a href="/forms/survey_8q.pdf">8-question survey</a>. Have people fill in printed copies.</li>
-      <li>Scan at 200 to 300 DPI when you can. Upload PDF, PNG, JPG, or WebP files up to 15 MB each and 100 MB per batch. If your phone saves photos as HEIC, convert them to JPG before uploading. You can also try <strong>Practice with sample forms</strong> in the workspace.</li>
-      <li>Select the matching layout in the workspace. Use one layout per batch. Event sign-in exports one row per sheet with columns for four attendees.</li>
+      <li>Scan at 200 to 300 DPI when you can. Upload PDF, PNG, JPG, or WebP files up to 15 MB each and 100 MB per batch. iPhone HEIC photos work on a Mac. On other computers, convert them to JPG first. You can also try <strong>Practice with sample forms</strong> in the workspace.</li>
+      <li>Select the matching layout in the workspace. Use one layout per batch. If you pick the wrong one, Tally tells you and can read the pages again.</li>
       <li>Start with the quick check, which shows one form’s high-confidence values beside their handwriting. Select any that look wrong to set them aside, then confirm the rest together.</li>
       <li>Check the remaining fields one at a time. Confirm the value, save a correction, or mark it blank or illegible. Expect to correct many names and addresses.</li>
-      <li>Download CSV or Excel when the review is complete. Both contain one row per form, with answers in the order of the form, then a status column for each. Use Excel to keep leading zeros in ZIP codes.</li>
+      <li>Download CSV or Excel when the review is complete. Both contain one row per form, with answers in the order of the form. Sign-in sheets get one row per person, and empty lines are skipped. Volunteer or donor software often wants names in two columns, so you can add First Name and Last Name. Check those two columns for people with two last names or a middle name. Choose <strong>Add review details</strong> if you need a record of how each answer was checked. Use Excel to keep leading zeros in ZIP codes.</li>
     </ol>,
   },
   {
@@ -51,7 +51,7 @@ const sections = [
       <p>Uploads, OCR, saved batches, and exports require the local Python service.</p>
       <p>Install Python 3.12+, Node.js 20.9+, and Git on macOS or Linux. The commands below download the <a href={REPOSITORY_URL}>source from GitHub</a>, build the browser files, and start Tally.</p>
       <pre className="setup-commands" aria-label="Setup commands">{LOCAL_SETUP_COMMANDS.split('\n').map(line => <span className="cmd-line" key={line}>{line}</span>)}</pre>
-      <p>Open <code>{LOCAL_WORKSPACE_URL}</code>. Node is needed to build the browser files; subsequent runs use <code>./dev.sh</code>. Python setup installs dependencies from the package registry. If port 8000 is busy, use <code>PORT=8010 ./dev.sh</code> and open port 8010.</p>
+      <p>Open <code>{LOCAL_WORKSPACE_URL}</code>. Node is needed to build the browser files; subsequent runs use <code>./dev.sh</code>. Python setup installs dependencies from the package registry. If port 8000 is busy, use <code>PORT=8010 ./dev.sh</code> and open port 8010. With Docker (including Docker Desktop on Windows), run <code>docker compose up --build</code> and open the same address.</p>
       <p>Tally includes a number recognizer for macOS and Linux. On a Mac, it uses Apple Vision for text if the Xcode command line tools are installed. Without Vision, expect to correct about half the word fields.</p>
       <p>Tesseract is an optional fallback for text. Install it with <code>brew install tesseract</code> on macOS or <code>sudo apt-get install tesseract-ocr</code> on Debian or Ubuntu.</p>
       <p>If an upload fails, check the inline error. For unreadable scans, delete the failed form and upload a clearer image. After a timeout, check Batches before uploading again.</p>

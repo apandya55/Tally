@@ -68,8 +68,13 @@ def writers(fields: Path, partition: str, prompts: range) -> dict[str, dict[int,
     return out
 
 
-def pages(fields: Path, chars: Path, split: str, count: int, seed: int):
-    """Yield (name, image bytes, truth) in the form tools/ocr_benchmark.py scores."""
+def pages(fields: Path, chars: Path, split: str, count: int, seed: int, natural_counts: bool = False):
+    """Yield (name, image bytes, truth) in the form tools/ocr_benchmark.py scores.
+
+    NIST's two-digit strips make odd households ("55 people, 47 adults"). For pages people
+    look at, natural_counts swaps in believable numbers built from single real digits and
+    leaves every other mark on the page alone. Benchmarks keep the genuine strips.
+    """
     partition, prompts, half = SPLITS[split]
     composer = composing.Compose(chars, fields / f"glyphs_{split}.npy", partitions=(partition,), half=half)
     people = writers(fields, partition, prompts)
@@ -125,8 +130,13 @@ def pages(fields: Path, chars: Path, split: str, count: int, seed: int):
                 left = x + r.randint(6, max(7, min(60, w - ink.shape[1] - 10)))
                 # People write above the line and sometimes right on it.
                 top = max(y + 2, y + h - ink.shape[0] - r.randint(2, 26))
-                region = page[top : top + ink.shape[0], left : left + ink.shape[1]]
                 shade = r.randint(20, 95)
+                if natural_counts and kind == "integer":
+                    # Its own random stream, so the rest of the page does not change.
+                    value, source, height = values[spec.field_id][0], "composed", max(ink.shape[0], 40)
+                    ink = trim(composer.draw(value, random.Random(f"{seed}-{index}-{spec.field_id}")))
+                    ink = cv2.resize(ink, None, fx=height / ink.shape[0], fy=height / ink.shape[0], interpolation=cv2.INTER_AREA)
+                region = page[top : top + ink.shape[0], left : left + ink.shape[1]]
                 pasted = shade + (255 - shade) * (ink[: region.shape[0], : region.shape[1]].astype(np.float32) / 255)
                 page[top : top + ink.shape[0], left : left + ink.shape[1]] = np.minimum(region, pasted.astype(np.uint8))
             truth_fields.append({"field_id": spec.field_id, "field_type": kind, "true_value": value,

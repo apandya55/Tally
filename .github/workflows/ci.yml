@@ -23,7 +23,9 @@ jobs:
       - name: Image guard
         run: python tools/check_images.py
       - name: Lint
-        run: ruff check backend eval tools research
+        run: ruff check backend eval tests tools research
+      - name: Tests
+        run: python -m pytest -q
 
   frontend:
     runs-on: ubuntu-latest

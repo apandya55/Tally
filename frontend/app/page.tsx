@@ -11,11 +11,13 @@ const bars: [name: string, value: number, low: number, high: number, lead?: bool
 ];
 
 const faqs = [
-  ['Where is my data processed?', 'Built-in OCR runs on your computer. If you configure a separate OCR command, check where it sends data.'],
+  ['Where is my data processed?', 'Your forms never leave your computer. Built-in handwriting recognition runs offline with no account, cloud upload, or analytics. If you configure a separate OCR command, check where it sends data.'],
+  ['Can we use it with client information?', 'Check your own privacy rules first, especially for health records. Start with a blank form and made-up names. When you use real forms, run Tally on a computer your organization already trusts with them.'],
+  ['Do we still need to keep the paper?', 'Yes. Keep originals for as long as your funder or food bank requires. Tally replaces the retyping, and the paper stays your record.'],
   ['How accurate is it?', 'Tally read 91.3% of cropped number fields exactly. On simulated scans and photos of whole forms, it read about 87% of number fields and 71% of names and words exactly.'],
   ['Can I use my own form?', 'Yes. Add a blank PDF or scan of it in the workspace, check the suggested fields, and save. Forms with several pages need one layout per page.'],
   ['What if the handwriting is hard to read?', 'Correct the value, mark it blank or illegible, or undo your last decision. A person sees every value beside its handwriting before export.'],
-  ['What files and computers are supported?', 'Install Tally on macOS or Linux. It accepts PDF, PNG, JPG, and WebP files up to 15 MB each.'],
+  ['What files and computers are supported?', 'Download Tally for a Mac with an Apple chip, or install it from source on Mac or Linux. There is a Windows download too, but it has not been tested on a real PC yet. It accepts PDF, PNG, JPG, and WebP files up to 15 MB each. On a Mac it also opens iPhone HEIC photos.'],
   ['Is Tally free?', 'Yes. Tally’s source code is MIT-licensed with no subscription or per-form fee. Local PDF support uses PyMuPDF (AGPL-3.0 unless commercially licensed), and the bundled fonts have their own license notices.'],
   ['What happens to my scans after review?', 'Tally removes uploaded scans when review is complete. Reviewed values stay in the local workspace until you delete the batch.'],
 ] as const;
@@ -32,7 +34,7 @@ export default function HomePage() {
             <p className="hero-lede">Stop retyping sign-up sheets and intake forms. Tally is a free app that reads the handwriting on your own computer, so your forms stay with you.</p>
             <div className="hero-actions">
               <a className="control control-primary large" href="/demo">Try it in your browser</a>
-              <a className="control control-outline large" href="#install">Install on Mac or Linux</a>
+              <a className="control control-outline large" href="#install">Download Tally</a>
             </div>
           </div>
         </div>
@@ -92,7 +94,7 @@ export default function HomePage() {
       <section id="faq" className="landing-section" aria-labelledby="faq-title">
         <div className="faq-head">
           <h2 id="faq-title">Questions</h2>
-          <a href={PILOT_CONTACT_URL}>Ask about a pilot</a>
+          <a href={PILOT_CONTACT_URL}>Request a free 15-min setup</a>
         </div>
         <dl className="qa">
           {faqs.map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}

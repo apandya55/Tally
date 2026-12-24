@@ -3,7 +3,8 @@
     .venv/bin/python tools/make_demo.py --cache ~/.cache/tally-data
 
 The handwriting comes from NIST SD19 (public domain). Values are exactly what the
-app suggested, mistakes included. Writes frontend/lib/demo.json and the crops.
+app suggested, mistakes included. Writes frontend/lib/demo.json and the crops, and
+saves the same page as the app's quick test so both show the same handwriting.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 for folder in (ROOT, ROOT / "research" / "handwriting"):
     sys.path.insert(0, str(folder))
+QUICK_TEST = "quick_test_pantry"
 ALONE = ("pi_firstname", "pi_city", "pi_address")
 
 
@@ -34,15 +36,19 @@ def main() -> None:
         os.environ["TALLY_DATA_DIR"] = data
         import real_ink
 
-        import backend.app as app
-
-        pages = real_ink.pages(args.cache / "fields", args.cache / "sd19_field" / "by_field", "test", 1, args.seed)
+        pages = real_ink.pages(args.cache / "fields", args.cache / "sd19_field" / "by_field", "test", 1, args.seed, natural_counts=True)
         name, raw, truth = next(iter(pages))
+        scan = Image.open(io.BytesIO(raw)).convert("L")
+        scan.thumbnail((1700, 2200))  # 200 DPI, a common office scanner setting
+        scan.save(ROOT / "samples" / f"{QUICK_TEST}.png", optimize=True)
+        (ROOT / "samples" / f"{QUICK_TEST}_truth.json").write_text(json.dumps(truth, indent=2) + "\n")
+        import backend.app as app  # after the page is saved: it checks that every sample exists
+
         _, page = app.expand_upload(f"{name}.jpg", raw)[0]
         aligned = app.align_to_template(Image.open(io.BytesIO(page)).convert("RGB"), truth["template"])
         answers = {f["field_id"]: f["true_value"] for f in truth["fields"]}
         demo = {"page": name, "writer": truth["writer"], "quick": [], "alone": []}
-        for path in out.glob("*.webp"):
+        for path in out.glob("pi-*.webp"):  # other pages use the rest of this folder
             path.unlink()
         for field in app.extract_fields("demo", truth["template"], aligned.image):
             x, y, w, h = field["bbox"]
@@ -60,6 +66,10 @@ def main() -> None:
                    "image": f"/examples/{file}", "width": crop.width, "height": crop.height}
             demo["quick" if quick else "alone"].append(row)
             print("quick" if quick else "alone", row["label"], repr(row["value"]), repr(row["answer"]))
+        page = aligned.image.convert("L").resize((1360, 1760), Image.Resampling.LANCZOS)
+        page.save(out / "form-ink.webp", quality=70)  # the home page
+        for row in app.extract_fields("demo", truth["template"], aligned.image):
+            print("reading", row["field_id"], row["bbox"], repr(row["extracted"]), row["tier"])
         image = aligned.image.copy()
         image.thumbnail((850, 1100))
         image.save(out / "form.webp", quality=70)
