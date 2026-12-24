@@ -10,6 +10,9 @@ prompts would look good on it. It is only ever reported as a secondary number.
 
     python research/handwriting/train.py --fields ~/.cache/tally-data/fields \
         --chars ~/.cache/tally-data/sd19_field/by_field --out eval/models
+
+--names adds real first names and surnames cut from paper forms (names.py). It runs on
+an NVIDIA GPU, an Apple GPU, or the processor, whichever it finds first.
 """
 
 from __future__ import annotations
@@ -31,13 +34,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).parent))
 from compose import Compose  # noqa: E402
+from names import Names, rescan, same  # noqa: E402
 
 from eval.handwriting import CHARSET, HEIGHT, MAX_WIDTH, allowed_mask, normalize_line  # noqa: E402
 
 TRAIN = ("hsf_0", "hsf_1", "hsf_2", "hsf_3", "hsf_6", "hsf_8")
 CODE = {c: i + 1 for i, c in enumerate(CHARSET)}
-WORDS = Path("/usr/share/dict/words")
-NAMES = Path("/usr/share/dict/propernames")
 
 
 class Block(nn.Module):
@@ -167,6 +169,23 @@ def degrade(strip: np.ndarray, r: random.Random) -> np.ndarray:
 
 # (padded width, batch size). A few fixed shapes keep GPU memory flat.
 BUCKETS = ((128, 96), (224, 64), (384, 32), (544, 24))
+# Share of training lines that are real names, when they are supplied.
+REAL_NAMES = 0.3
+
+
+class NameLines(Dataset):
+    """Real names, unmodified, for validation."""
+
+    def __init__(self, names: Names, count: int):
+        self.names, self.picked = names, random.Random(2).sample(range(len(names)), min(count, len(names)))
+
+    def __len__(self):
+        return len(self.picked)
+
+    def __getitem__(self, index):
+        strip, text = self.names[self.picked[index]]
+        line = normalize_line(strip)
+        return (np.zeros((HEIGHT, 64), np.float32) if line is None else line[:, :MAX_WIDTH]), text
 
 
 class Fields(Dataset):
@@ -197,7 +216,8 @@ def separate_digits(strip: np.ndarray, count: int) -> list[np.ndarray] | None:
 class TrainingBatches(IterableDataset):
     """Endless augmented batches, grouped by width inside each worker."""
 
-    def __init__(self, records, root: Path, composer: Compose):
+    def __init__(self, records, root: Path, composer: Compose, lists: Path, names: Names | None = None):
+        self.lists, self.names = lists, names
         self.records = [(r["file"], r["truth"]) for r in records]
         self.by_writer: dict[str, list[tuple[str, str]]] = {}
         for r in records:
@@ -228,11 +248,16 @@ class TrainingBatches(IterableDataset):
 
     def __iter__(self):
         cv2.setNumThreads(1)
-        words = [w for w in WORDS.read_text().split() if 2 <= len(w) <= 11]
-        names = NAMES.read_text().split()
+        words = [w for w in (self.lists / "words").read_text().split() if 2 <= len(w) <= 11]
+        names = (self.lists / "propernames").read_text().split()
         r = random.Random(torch.initial_seed())
         waiting: list[list] = [[] for _ in BUCKETS]
         while True:
+            if self.names and r.random() < REAL_NAMES:
+                strip, text = self.names.draw(r)
+                self.queue(waiting, normalize_line(rescan(strip, r)), text)
+                yield from self.full(waiting)
+                continue
             kind = r.random()
             if kind < 0.3:
                 made = self.resequence(r)
@@ -247,16 +272,23 @@ class TrainingBatches(IterableDataset):
                 if any(c not in CODE for c in text):
                     continue
                 strip = self.composer.draw(text, r)
-            line = normalize_line(degrade(strip, r))
-            # CTC needs at least one step per character plus repeats.
-            if line is None or line.shape[1] // 4 <= len(text) * 1.5 + 1:
-                continue
-            slot = next((i for i, (w, _) in enumerate(BUCKETS) if line.shape[1] <= w), None)
-            if slot is None:
-                continue
+            self.queue(waiting, normalize_line(degrade(strip, r)), text)
+            yield from self.full(waiting)
+
+    @staticmethod
+    def queue(waiting: list[list], line: np.ndarray | None, text: str) -> None:
+        # CTC needs at least one step per character plus repeats.
+        if line is None or line.shape[1] // 4 <= len(text) * 1.5 + 1:
+            return
+        slot = next((i for i, (w, _) in enumerate(BUCKETS) if line.shape[1] <= w), None)
+        if slot is not None:
             waiting[slot].append((line, text))
-            if len(waiting[slot]) == BUCKETS[slot][1]:
-                yield collate(waiting[slot], BUCKETS[slot][0])
+
+    @staticmethod
+    def full(waiting: list[list]):
+        for slot, (width, size) in enumerate(BUCKETS):
+            if len(waiting[slot]) == size:
+                yield collate(waiting[slot], width)
                 waiting[slot] = []
 
 
@@ -282,15 +314,15 @@ def greedy(logits: np.ndarray, mask=None) -> str:
     return "".join(out)
 
 
-def evaluate(model, loader, device):
+def evaluate(model, loader, device, kind: str = "integer"):
     model.eval()
-    mask = allowed_mask("integer")
+    mask = allowed_mask(kind)
     right = total = 0
     with torch.no_grad():
         for images, _, lengths, _, texts in loader:
             logits = model(images.to(device)).float().cpu().numpy()
             for row, n, text in zip(logits, lengths, texts, strict=True):
-                right += greedy(row[: n + 1], mask) == text
+                right += same(greedy(row[: n + 1], mask), text)
                 total += 1
     return right / total
 
@@ -325,6 +357,8 @@ def main():
     parser.add_argument("--wide", type=float, default=1.0, help="channel multiplier (1.0 is the published model)")
     parser.add_argument("--blocks", type=int, default=3, help="dilated context blocks")
     parser.add_argument("--save", type=Path, help="checkpoint folder (default: --fields)")
+    parser.add_argument("--names", type=Path, help="folder names.py packed, to train on real names too")
+    parser.add_argument("--lists", type=Path, default=Path("/usr/share/dict"), help="folder with the words and propernames lists")
     args = parser.parse_args()
     torch.manual_seed(0)
     save = args.save or args.fields
@@ -337,16 +371,22 @@ def main():
     print(f"train {len(train)} fields from {len({x['writer'] for x in train})} writers; calibration {len(calibration)}", flush=True)
     composer = Compose(args.chars, args.fields / "glyphs_train.npy")
     print("glyphs", sum(len(v) for v in composer.index.values()), flush=True)
-    loader = iter(DataLoader(TrainingBatches(train, args.fields / "img", composer), batch_size=None, num_workers=args.workers))
+    names = Names(args.names, "train") if args.names else None
+    batches = TrainingBatches(train, args.fields / "img", composer, args.lists, names)
+    loader = iter(DataLoader(batches, batch_size=None, num_workers=args.workers))
     valid = DataLoader(Fields(check, args.fields / "img"), batch_size=64, collate_fn=collate)
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    people = DataLoader(NameLines(Names(args.names, "validation"), 3000), batch_size=64, collate_fn=collate) if args.names else None
+    device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     model = Recognizer(len(CHARSET) + 1, wide=args.wide, blocks=args.blocks).to(device)
     if args.resume:
-        model.load_state_dict(torch.load(args.resume, map_location=device))
+        model.load_state_dict(torch.load(args.resume, map_location=device, weights_only=True))
     print("parameters", sum(p.numel() for p in model.parameters()), device, flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
     schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, args.lr, total_steps=args.epochs * args.steps + 10, pct_start=0.1)
     loss_fn = nn.CTCLoss(zero_infinity=True)
+    if args.resume:
+        print(f"before training: numbers {evaluate(model, valid, device):.4f}"
+              + (f" names {evaluate(model, people, device, 'name'):.4f}" if people else ""), flush=True)
     best = 0.0
     args.out.mkdir(parents=True, exist_ok=True)
     for epoch in range(args.epochs):
@@ -356,7 +396,8 @@ def main():
             images, targets, lengths, sizes, _ = next(loader)
             logp = model(images.to(device)).log_softmax(-1).transpose(0, 1)
             # CTC loss is not implemented on MPS; the rest of the step stays there.
-            loss = loss_fn(logp.float().cpu(), targets, lengths.clamp(max=logp.shape[0]), sizes)
+            scored = logp.float() if device == "cuda" else logp.float().cpu()
+            loss = loss_fn(scored, targets.to(scored.device), lengths.clamp(max=logp.shape[0]), sizes)
             optimizer.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 5.0)
@@ -365,10 +406,14 @@ def main():
             running += loss.item()
             if step % 100 == 0:
                 print(f"  step {step} loss {loss.item():.3f} {time.time() - started:.0f}s", flush=True)
-        accuracy = evaluate(model, valid, device)
+        numbers = evaluate(model, valid, device)
+        real = evaluate(model, people, device, "name") if people else None
+        # Numbers and names count the same, so neither can be traded away for the other.
+        accuracy = numbers if real is None else (numbers + real) / 2
         if device == "mps":
             torch.mps.empty_cache()
-        print(f"epoch {epoch} loss {running / (step + 1):.4f} calibration exact {accuracy:.4f} {time.time() - started:.0f}s", flush=True)
+        print(f"epoch {epoch} loss {running / (step + 1):.4f} calibration exact {numbers:.4f}"
+              + (f" names {real:.4f}" if people else "") + f" {time.time() - started:.0f}s", flush=True)
         torch.save(model.state_dict(), save / "last.pt")
         if accuracy >= best:
             best = accuracy

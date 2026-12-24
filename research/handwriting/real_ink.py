@@ -68,12 +68,16 @@ def writers(fields: Path, partition: str, prompts: range) -> dict[str, dict[int,
     return out
 
 
-def pages(fields: Path, chars: Path, split: str, count: int, seed: int, natural_counts: bool = False):
+def pages(fields: Path, chars: Path, split: str, count: int, seed: int, natural_counts: bool = False,
+          part: tuple[int, int] = (0, 1)):
     """Yield (name, image bytes, truth) in the form tools/ocr_benchmark.py scores.
 
     NIST's two-digit strips make odd households ("55 people, 47 adults"). For pages people
     look at, natural_counts swaps in believable numbers built from single real digits and
     leaves every other mark on the page alone. Benchmarks keep the genuine strips.
+
+    part is (k, n) for every nth page from page k, so several processes can share the work.
+    Each page has its own random seed, so it comes out the same either way.
     """
     partition, prompts, half = SPLITS[split]
     composer = composing.Compose(chars, fields / f"glyphs_{split}.npy", partitions=(partition,), half=half)
@@ -81,7 +85,7 @@ def pages(fields: Path, chars: Path, split: str, count: int, seed: int, natural_
     order = sorted(people)
     random.Random(seed).shuffle(order)
     layouts = list(generate.TEMPLATES)
-    for index in range(count):
+    for index in range(part[0], count, part[1]):
         r = random.Random(seed * 100003 + index)
         writer = order[index % len(order)]
         stock = {n: r.sample(rows, len(rows)) for n, rows in people[writer].items()}

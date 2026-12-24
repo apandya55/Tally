@@ -221,7 +221,9 @@ class HandwritingModel:
     def __init__(self, path: Path = MODEL_DIR / "handwriting.onnx"):
         import cv2
 
-        self._net = cv2.dnn.readNetFromONNX(str(path))
+        self._load = lambda: cv2.dnn.readNetFromONNX(str(path))
+        # A network can only read one line at a time, so forms read together each borrow one.
+        self._idle = [self._load()]
         self._lock = threading.Lock()
 
     def logits(self, line: np.ndarray) -> np.ndarray:
@@ -230,20 +232,42 @@ class HandwritingModel:
         padded = np.zeros((1, 1, HEIGHT, width), np.float32)
         padded[0, 0, :, : line.shape[1]] = line
         with self._lock:
-            self._net.setInput(padded)
-            out = self._net.forward()
-        return out[0, :, 0, :].T  # time x classes
+            net = self._idle.pop() if self._idle else None
+        net = net or self._load()
+        net.setInput(padded)
+        out = net.forward()[0, :, 0, :].T.copy()  # time x classes; the network reuses its own memory
+        with self._lock:
+            self._idle.append(net)
+        return out
 
     def read(self, gray: np.ndarray, field_type: str, vision: list[str] | None = None) -> tuple[str, dict[str, float]]:
-        """Read a field. vision is Apple Vision's reading first, then its other candidates.
+        """The best reading of a field and the signals behind it. See rank."""
+        ranked, signals = self.rank(gray, field_type, vision)
+        return (ranked[0][0], signals) if ranked else ("", {})
+
+    def rank(
+        self, gray: np.ndarray, field_type: str, vision: list[str] | None = None
+    ) -> tuple[list[tuple[str, float]], dict[str, float]]:
+        """Readings with their scores, best first, and the signals behind the best one.
+
+        vision is Apple Vision's reading first, then its other candidates.
 
         Every option is scored by this network, so Vision can win only where the
         handwriting supports it, and the network can overrule Vision where it doesnt.
         """
+        return self.rank_seen(self.look(gray), field_type, vision)
+
+    def look(self, gray: np.ndarray) -> np.ndarray | None:
+        """What the network sees in a field, before any reading is chosen. None means no ink."""
         line = normalize_line(gray)
-        if line is None:
-            return "", {}
-        logits = self.logits(line)[: max(4, line.shape[1] // 4 + 1)]
+        return None if line is None else self.logits(line)[: max(4, line.shape[1] // 4 + 1)]
+
+    def rank_seen(
+        self, logits: np.ndarray | None, field_type: str, vision: list[str] | None = None
+    ) -> tuple[list[tuple[str, float]], dict[str, float]]:
+        """rank, for a field the network already looked at."""
+        if logits is None:
+            return [], {}
         free = log_softmax(logits)
         mask = allowed_mask(field_type)
         if mask is not None:
@@ -266,12 +290,12 @@ class HandwritingModel:
         if field_type not in ALLOWED and field_type != "name":  # names are often not words
             for text in score:
                 score[text] += DICTIONARY_BONUS * known_words(text)
-        ranked = sorted(score, key=lambda t: -score[t])
-        text = ranked[0]
-        second = score[ranked[1]] if len(ranked) > 1 else score[text] - 20
+        ranked = sorted(score.items(), key=lambda item: -item[1])
+        text, best = ranked[0]
+        second = ranked[1][1] if len(ranked) > 1 else best - 20
         # How much probability the unrestricted model gives allowed characters.
         fit = float(np.exp(free[:, mask]).sum(axis=1).min()) if mask is not None else 1.0
-        return text, {"logp": raw[text], "margin": score[text] - second, "fit": fit, "length": float(len(text))}
+        return ranked, {"logp": raw[text], "margin": best - second, "fit": fit, "length": float(len(text))}
 
 
 # Score added to Apple Vision's reading (first) and to its other candidates (second),
@@ -328,6 +352,34 @@ def load_model() -> HandwritingModel | None:
 def load_confidence() -> dict | None:
     path = MODEL_DIR / "confidence.json"
     return json.loads(path.read_text()) if path.is_file() else None
+
+
+MAX_OPTIONS = 3
+OPTION_GAP = 12.0  # a reading scoring this far below the best is not worth offering
+
+
+def same_answer(text: str, field_type: str) -> str:
+    """Readings with the same key would be the same answer to a person."""
+    if field_type == "date":
+        return re.sub(r"[-/.]+", "/", text)
+    if field_type in ALLOWED:
+        return re.sub(r"\D", "", text)
+    return "".join(text.split()).lower()
+
+
+def other_readings(ranked: list[tuple[str, float]], chosen: str, field_type: str) -> list[str]:
+    """Up to three plausible readings besides the chosen one, best first."""
+    seen = {same_answer(chosen, field_type), ""}
+    options: list[str] = []
+    for text, score in ranked:
+        key = same_answer(text, field_type)
+        if key in seen or score < ranked[0][1] - OPTION_GAP:
+            continue
+        seen.add(key)
+        options.append(text.strip())
+        if len(options) == MAX_OPTIONS:
+            break
+    return options
 
 
 def compact(text: str) -> str:

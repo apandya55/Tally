@@ -25,5 +25,6 @@ audit:
 results:          ## Rerun the published benchmarks (needs the NIST files, see docs/BENCHMARK.md)
 	$(PY) research/handwriting/compare.py --fields $(CACHE)/fields --json docs/results/nist-fields.json
 	$(PY) research/handwriting/calibrate.py test --cache $(CACHE) --pages 500 --splits test
+	TALLY_VISION_COMMAND=off $(PY) research/handwriting/calibrate.py test --cache $(CACHE) --pages 300 --splits test --out docs/results/real-ink-no-vision.json
 	$(PY) research/handwriting/added_layouts.py --cache $(CACHE) --pages 500
 	$(PY) research/handwriting/paragraph.py --pages $(CACHE)/sd19_page/hsf_page --forms 100 --json docs/results/nist-paragraph.json

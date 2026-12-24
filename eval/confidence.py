@@ -1,7 +1,7 @@
-"""Calibrated probability that a digit reading is right.
+"""Calibrated probability that a reading is right.
 
-A logistic model over the recognizer's own signals and, on macOS, whether Apple
-Vision read the same digits. Coefficients are fitted on NIST calibration writers by
+Two logistic models, one for numbers and one for words, over the recognizer's own
+signals and, on macOS, whether Apple Vision read the same thing. Coefficients are fitted on NIST calibration writers by
 research/handwriting/calibrate.py and stored in eval/models/confidence.json.
 """
 
@@ -11,7 +11,7 @@ import math
 import re
 from dataclasses import dataclass
 
-from eval.handwriting import load_confidence, well_formed
+from eval.handwriting import ALLOWED, compact, known_words, load_confidence, well_formed
 
 
 @dataclass
@@ -20,6 +20,7 @@ class Evidence:
     field_type: str
     signals: dict[str, float]
     vision: str | None  # None when Apple Vision is not available
+    vision_confidence: float = 0.0
 
 
 def digits(text: str) -> str:
@@ -38,7 +39,31 @@ def edit_ratio(left: str, right: str) -> float:
     return row[-1] / max(len(left), len(right), 1)
 
 
+YES_OR_NO = {"y", "n", "yes", "no"}
+
+
 def features(e: Evidence) -> list[float]:
+    return number_features(e) if e.field_type in ALLOWED else word_features(e)
+
+
+def word_features(e: Evidence) -> list[float]:
+    s = e.signals
+    read, seen = compact(e.text), compact(e.vision or "")
+    return [
+        max(-3.0, s["logp"] / max(s["length"], 1.0)),
+        max(-20.0, s["logp"]),
+        min(12.0, s["margin"]),
+        min(s["length"], 30.0) / 10,
+        known_words(e.text),
+        float(e.field_type == "name"),
+        float(e.field_type != "name" and read in YES_OR_NO),
+        float(bool(seen) and seen == read),
+        edit_ratio(read, seen) if seen else 1.0,
+        e.vision_confidence,
+    ]
+
+
+def number_features(e: Evidence) -> list[float]:
     s = e.signals
     read, seen = digits(e.text), digits(e.vision or "")
     return [
@@ -53,18 +78,24 @@ def features(e: Evidence) -> list[float]:
     ]
 
 
+WORD_NAMES = ["logp_per_letter", "logp", "margin", "length", "known_words", "is_name", "yes_or_no", "vision_agrees", "vision_distance", "vision_confidence"]
+WORDS_WITHOUT_VISION = 7
 NAMES = ["logp", "margin", "fit", "length", "well_formed", "vision_agrees", "vision_empty", "vision_distance"]
 WITHOUT_VISION = 5  # first five features dont need a second engine
 
 
+def _model(e: Evidence) -> dict | None:
+    fitted = load_confidence() or {}
+    if e.field_type not in ALLOWED:
+        fitted = fitted.get("words") or {}
+    return fitted.get("with_vision" if e.vision is not None else "alone")
+
+
 def probability_correct(e: Evidence) -> float:
-    fitted = load_confidence()
-    if not fitted:
+    model = _model(e)
+    if not model:
         return 0.5
-    values = features(e)
-    model = fitted["with_vision"] if e.vision is not None else fitted["alone"]
-    if e.vision is None:
-        values = values[:WITHOUT_VISION]
+    values = features(e)[: len(model["weights"])]
     z = model["bias"] + sum(w * v for w, v in zip(model["weights"], values, strict=True))
     return 1 / (1 + math.exp(-z))
 
@@ -75,7 +106,5 @@ def glance_cutoff(e: Evidence) -> float:
     It is the lowest score whose calibration readings were 99% right, kept separately
     for computers with and without Apple Vision.
     """
-    fitted = load_confidence()
-    if not fitted:
-        return 2.0
-    return fitted["with_vision" if e.vision is not None else "alone"]["glance"]
+    model = _model(e)
+    return model["glance"] if model else 2.0
