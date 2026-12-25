@@ -115,6 +115,7 @@ def test_formulas_stay_escaped_on_every_line():
 
 
 ROWS, SIGNED = 12, (1, 2, 5)
+LEFT_EMPTY = ("Email", 5)  # one person gave no email
 COLUMNS = [("Name", 170), ("Phone", 120), ("Email", 160), ("ZIP", 62)]
 
 
@@ -135,7 +136,8 @@ def _sign_in_page(signed=()) -> bytes:
     page.draw_line((562, top), (562, top + (ROWS + 1) * height), width=1)
     for row in signed:
         x = 50
-        for text, (_, width) in zip(("Ana Ruiz", "9195550142", "ana@example.org", "27701"), COLUMNS, strict=True):
+        for text, (heading, width) in zip(("Ana Ruiz", "9195550142", "ana@example.org", "27701"), COLUMNS, strict=True):
+            text = "" if (heading, row) == LEFT_EMPTY else text
             page.insert_text((x + 6, top + row * height + 27), text, fontsize=13, fontname="heit")
             x += width
     data = document.tobytes()
@@ -172,11 +174,11 @@ def test_a_scanned_sign_in_sheet_becomes_one_line_per_person(sheet_layout):
     assert detail["status"] == "review"
     assert detail["people_rows"] is True
 
-    # Empty lines are checked together. Every cell on a signed line is still checked alone.
+    # Empty cells are approved with the sheet. Every written cell needs its own check.
     fields = detail["forms"][0]["fields"]
     together = [field for field in fields if field["tier"] == "glance"]
     assert {field["label"] for field in together} == {
-        f"{heading} (row {row})" for heading, _ in COLUMNS for row in range(1, ROWS + 1) if row not in SIGNED
+        f"{heading} (row {row})" for heading, _ in COLUMNS for row in range(1, ROWS + 1) if row not in SIGNED or (heading, row) == LEFT_EMPTY
     }
     done = client.post(f"/api/batches/{batch}/confirm", headers=LOCAL_HEADERS, json={"field_ids": [field["id"] for field in fields]})
     assert len(done.json()["confirmed"]) == len(together)

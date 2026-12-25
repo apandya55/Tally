@@ -1,0 +1,5 @@
+{
+  "method": "One local Chromium run per version, opening /app on a running server through Excel download. Three copies of practice_event_signin_scan.png. Script replaces wrong values from practice_answers.json, uses line acceptance and repeats the corrected event in 0.6.0. Excludes human reading and typing time.",
+  "0.5.0": {"seconds": 9.02, "controls_including_upload_and_download": 34, "field_replacements": 6, "replacement_characters": 111, "rows_verified": 12},
+  "0.6.0": {"seconds": 4.94, "controls_including_upload_and_download": 24, "field_replacements": 4, "replacement_characters": 53, "rows_verified": 12}
+}
