@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import app as app_mod
+from backend import storage
 from eval import layouts
 
 LOCAL_HEADERS = {"host": "localhost:8000"}
@@ -28,35 +29,35 @@ def isolated_app(monkeypatch):
     layout_dir.mkdir(parents=True, exist_ok=True)
 
     monkeypatch.setenv("TALLY_DATA_DIR", str(tmp))
-    monkeypatch.setattr(app_mod, "DATA_DIR", tmp)
-    monkeypatch.setattr(app_mod, "UPLOAD_DIR", upload_dir)
-    monkeypatch.setattr(app_mod, "TEMP_DIR", temp_dir)
-    monkeypatch.setattr(app_mod, "DB_PATH", db_path)
-    monkeypatch.setattr(app_mod, "KEY_PATH", key_path)
-    monkeypatch.setattr(app_mod, "CIPHER", None)
-    monkeypatch.setattr(app_mod, "_CIPHER_KEY_BYTES", None)
+    monkeypatch.setattr(storage, "DATA_DIR", tmp)
+    monkeypatch.setattr(storage, "UPLOAD_DIR", upload_dir)
+    monkeypatch.setattr(storage, "TEMP_DIR", temp_dir)
+    monkeypatch.setattr(storage, "DB_PATH", db_path)
+    monkeypatch.setattr(storage, "KEY_PATH", key_path)
+    monkeypatch.setattr(storage, "CIPHER", None)
+    monkeypatch.setattr(storage, "_CIPHER_KEY_BYTES", None)
     monkeypatch.setattr(layouts, "LAYOUT_DIR", layout_dir)
 
-    with app_mod._volatile_lock:
-        app_mod.VOLATILE.clear()
-        app_mod.VOLATILE_IMAGES.clear()
-        app_mod.VOLATILE_IMAGE_TYPES.clear()
-        app_mod.VOLATILE_HISTORY.clear()
-        app_mod.VOLATILE_LOCKS.clear()
+    with storage.volatile_lock:
+        storage.VOLATILE.clear()
+        storage.VOLATILE_IMAGES.clear()
+        storage.VOLATILE_IMAGE_TYPES.clear()
+        storage.VOLATILE_HISTORY.clear()
+        storage.VOLATILE_LOCKS.clear()
     with layouts._lock:
         layouts._cache.clear()
 
-    app_mod.init_db()
+    storage.init_db()
     client = TestClient(app_mod.app)
     try:
         yield client, tmp
     finally:
-        with app_mod._volatile_lock:
-            app_mod.VOLATILE.clear()
-            app_mod.VOLATILE_IMAGES.clear()
-            app_mod.VOLATILE_IMAGE_TYPES.clear()
-            app_mod.VOLATILE_HISTORY.clear()
-            app_mod.VOLATILE_LOCKS.clear()
+        with storage.volatile_lock:
+            storage.VOLATILE.clear()
+            storage.VOLATILE_IMAGES.clear()
+            storage.VOLATILE_IMAGE_TYPES.clear()
+            storage.VOLATILE_HISTORY.clear()
+            storage.VOLATILE_LOCKS.clear()
         with layouts._lock:
             layouts._cache.clear()
         shutil.rmtree(tmp, ignore_errors=True)
