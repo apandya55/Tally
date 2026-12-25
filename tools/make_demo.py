@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 for folder in (ROOT, ROOT / "research" / "handwriting"):
     sys.path.insert(0, str(folder))
 QUICK_TEST = "quick_test_pantry"
-ALONE = ("pi_firstname", "pi_city", "pi_address")
+LEFT_OUT = ("pi_notes", "pi_signature")  # long free text does not fit the demo
 
 
 def main() -> None:
@@ -47,7 +47,7 @@ def main() -> None:
         _, page = app.expand_upload(f"{name}.jpg", raw)[0]
         aligned = app.align_to_template(Image.open(io.BytesIO(page)).convert("RGB"), truth["template"])
         answers = {f["field_id"]: f["true_value"] for f in truth["fields"]}
-        demo = {"page": name, "writer": truth["writer"], "quick": [], "alone": []}
+        demo = {"page": name, "writer": truth["writer"], "fields": []}
         for path in out.glob("pi-*.webp"):  # other pages use the rest of this folder
             path.unlink()
         for field in app.extract_fields("demo", truth["template"], aligned.image):
@@ -56,16 +56,16 @@ def main() -> None:
             # Keep the bit where people actually write.
             crop = aligned.image.crop((int(x * s), int((y + 3) * s), int((x + min(w, 330)) * s), int((y + h - 1) * s)))
             kind = field["field_type"]
-            quick = field["tier"] == "glance" and field["extracted"]
-            if not quick and field["field_id"] not in ALONE:
+            if not field["extracted"] or field["field_id"] in LEFT_OUT:
                 continue
             crop.thumbnail((660, 160))
             file = f"{field['field_id'].replace('_', '-')}.webp"
             crop.save(out / file, quality=82)
             row = {"id": field["field_id"], "label": field["label"], "kind": kind, "value": field["extracted"], "answer": answers[field["field_id"]],
+                   "sure": field["tier"] == "glance", "options": field["options"],
                    "image": f"/examples/{file}", "width": crop.width, "height": crop.height}
-            demo["quick" if quick else "alone"].append(row)
-            print("quick" if quick else "alone", row["label"], repr(row["value"]), repr(row["answer"]))
+            demo["fields"].append(row)
+            print("sure" if row["sure"] else "check", row["label"], repr(row["value"]), repr(row["answer"]), row["options"])
         page = aligned.image.convert("L").resize((1360, 1760), Image.Resampling.LANCZOS)
         page.save(out / "form-ink.webp", quality=70)  # the home page
         for row in app.extract_fields("demo", truth["template"], aligned.image):

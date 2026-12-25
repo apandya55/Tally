@@ -1,15 +1,15 @@
 # Tally
 
-Tally turns handwritten paper forms into CSV or Excel spreadsheets on your own computer. Upload scans or phone photos, review uncertain values beside the original handwriting, and export one row per form. Sign-in sheets export one row per person. No cloud upload, account, or subscription.
+Tally turns handwritten paper forms into CSV or Excel spreadsheets on your own computer. Drop in scans or phone photos, check what Tally read under each line of handwriting, and export one row per form. Sign-in sheets export one row per person. No cloud upload, account, or subscription.
 
-![Reviewing numbers beside the original handwriting](docs/images/quick-check.png)
+![Checking a sign-in sheet, with what Tally read under the handwriting](docs/images/review.png)
 
 ## Live site and browser demo
 
 The static site is hosted at [tally-eight-pi.vercel.app](https://tally-eight-pi.vercel.app).
 
 - [Home](https://tally-eight-pi.vercel.app): interactive comparison slider, custom layout preview, benchmark summary, and setup steps.
-- [Browser demo](https://tally-eight-pi.vercel.app/demo): try quick check and one-at-a-time review on a pantry intake form built from NIST handwriting samples.
+- [Browser demo](https://tally-eight-pi.vercel.app/demo): check a pantry intake form built from NIST handwriting samples.
 - [Help](https://tally-eight-pi.vercel.app/help) and [Privacy](https://tally-eight-pi.vercel.app/privacy): setup, keyboard shortcuts, retention, and deletion details.
 
 Real uploads, local OCR, saved batches, and exports require the local Python service. On the hosted site, `/app` links to the browser demo and local setup instructions.
@@ -39,22 +39,24 @@ Copy `.env.example` to `.env` to override defaults such as `TALLY_DATA_DIR`, `TE
 
 Read [`docs/NONPROFIT_PILOT.md`](docs/NONPROFIT_PILOT.md) for ten local nonprofit use cases, a 15-minute live setup script, a short outreach email, and a follow-up template for gathering real feedback.
 
-If you are setting up a custom form, print a [built-in blank form](frontend/public/forms/) or click **Add a layout** and upload a blank PDF, PNG, JPG, or WebP of your own. Upright, sideways (90°/270°), and upside-down (180°) scans are aligned automatically. iPhone HEIC photos open directly on a Mac; on other computers, convert them to JPG first.
+Drop in a stack and Tally works out which form each page is. A mixed stack becomes one batch per form.
+
+If you are setting up a custom form, print a [built-in blank form](frontend/public/forms/) or click **Add a layout** and upload a blank PDF, PNG, JPG, or WebP of your own. Sideways and upside-down scans are turned upright for you. iPhone HEIC photos open directly on a Mac; on other computers, convert them to JPG first.
 
 Exports work in Excel, Google Sheets, and Mailchimp:
 
 - **CSV**: UTF-8 with a byte order mark for Excel, formula-injection escaping, and intact phone formats.
 - **Excel (.xlsx)**: all text cells formatted as text so leading-zero ZIP codes (`02138`) and dates are not altered.
+- **Copy rows**: copies the answers without headings, to paste under the last row of a spreadsheet you already keep.
 - **One line per person**: on sign-in sheets, each filled line on the page becomes its own row, with the event and date repeated. Empty lines are skipped.
-- **Answers first**: downloads from the workspace hold only the answers. Check **Add review details** to include the form number and how each answer was checked.
+- **Answers first**: downloads from the workspace hold only the answers. Check **Sheet number and how each answer was checked** to add those columns.
 - **First and last names**: optional extra columns for volunteer or donor software. The name as written stays beside them.
-- **Wrong form picked?** Tally says so, suggests the layout the pages do match, and reads them again without another upload.
 
 Tally deletes uploaded source scans when review finishes. Field values remain encrypted on disk with a local Fernet key until you delete the batch. [Data handling](docs/PRIVACY.md) · [Export format](docs/EXPORT.md) · [Custom layouts](docs/LAYOUTS.md)
 
 ## Handwriting accuracy
 
-On 2,000 cropped number fields from NIST (`hsf_4`, prompts 75 to 99), Tally read 91.3% exactly (Apple Vision: 69.8%, Tesseract: 11.3%). On 500 simulated full pages with Apple Vision enabled, it read 87.4% of number fields and 71.3% of word fields exactly; in quick check, 4,067 of 4,079 values (99.7%) were correct. Names and free text still need closer checking, especially on low-resolution scans.
+On 2,000 cropped number fields from NIST (`hsf_4`, prompts 75 to 99), Tally read 91.3% exactly (Apple Vision: 69.8%, Tesseract: 11.3%). On 500 simulated full pages with Apple Vision enabled, it read 87.8% of number fields and 74.6% of word fields exactly; of the answers it marked sure, 4,349 of 4,363 (99.7%) were right. Names and free text still need closer checking, especially on low-resolution scans.
 
 Tally took ~30% less time than typing on 50 event sign-in sheets. See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for splits, confidence calibration, and limits.
 
@@ -74,7 +76,7 @@ npx vercel --prod
 | --- | --- |
 | `backend/` | FastAPI server, uploads, encryption, and CSV/Excel export |
 | `eval/` | Page alignment, field detection, ONNX handwriting model, and confidence model |
-| `frontend/` | Next.js static site, browser demo, and workspace scripts (`public/app.js`, `public/layouts.js`) |
+| `frontend/` | Next.js static site, browser demo, and workspace scripts (`public/app.js`, `public/review.js`, `public/layouts.js`) |
 | `samples/` | Built-in practice batches including the 1-form quick test |
 | `tests/` | Automated pytest suite for exports, messy inputs, and end-to-end flows |
 | `docs/` | Architecture, benchmarks, custom layouts, privacy, export format, and pilot kit |

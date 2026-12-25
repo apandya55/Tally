@@ -3,16 +3,16 @@
 ```mermaid
 flowchart LR
     U[Upload<br/>PDF, photo, scan] --> I[imaging.py<br/>decode, strip metadata, cap size]
-    I --> A[alignment.py<br/>match printed layout]
+    I --> N[identify.py<br/>which form is it?]
+    N --> A[alignment.py<br/>line up with the blank]
     A --> F{Field type}
     F -->|number| H[handwriting.py<br/>CNN + CTC beam search]
     F -->|word| V[Apple Vision<br/>or the CNN on Linux]
     F -->|box| B[Ink inside a visible outline]
     H --> C[confidence.py<br/>calibrated probability]
-    V -.agreement.-> C
-    C -->|high| Q[Quick check]
-    C -->|low| O[One at a time]
-    V --> O
+    V --> C
+    C -->|sure| Q[Approved with the sheet]
+    C -->|unsure| O[Accepted one by one]
     B --> Q
     Q --> D[(SQLite, encrypted values)]
     O --> D
@@ -21,7 +21,12 @@ flowchart LR
 
 | Path | What it does |
 | --- | --- |
-| `backend/app.py` | FastAPI routes, storage, review decisions, resume after a crash |
+| `backend/app.py` | FastAPI routes |
+| `backend/storage.py` | Data folder, encryption key, SQLite, memory-only batches, deleting scans |
+| `backend/reading.py` | Reads several pages at once in the background, resumes after a crash |
+| `backend/saving.py` | Saves a sheet's decisions, undo, and answers repeated on every sheet |
+| `backend/views.py` | What the browser is told about batches and forms |
+| `backend/pages.py` | Straightened page pictures for the review screen |
 | `backend/security.py` | Host, origin, and token checks, response headers, upload size limit |
 | `backend/imaging.py` | Turns uploads into clean page images |
 | `backend/extraction.py` | Chooses a reader for each field and sets its tier |
@@ -30,11 +35,12 @@ flowchart LR
 | `eval/handwriting.py` | Line normalization, CTC decoding, field shapes |
 | `eval/confidence.py` | Probability that a reading is right |
 | `eval/alignment.py` | Layout registration and wrong-form rejection |
+| `eval/identify.py` | Works out which layout a page is, in any rotation |
 | `eval/layouts.py` | Built-in and added layouts, validated and stored as JSON |
 | `eval/detect.py` | Suggests answer boxes on a blank form |
 | `eval/models/` | ONNX weights (25 MB), the fitted confidence model, and blank pages for the built-in layouts |
 | `research/handwriting/` | Data extraction, training, calibration, benchmarks |
-| `frontend/` | Static Next.js pages served by FastAPI. Review runs in `public/app.js`. |
+| `frontend/` | Static Next.js pages served by FastAPI. The workspace is `public/app.js`, and the review screen is `public/review.js`. |
 
 ## Decisions
 
@@ -48,23 +54,25 @@ Beam search gives well-formed values a small scoring preference. That lets a pla
 
 ### Review
 
-The confidence model fits its scores on held-out NIST writers and held-out printed prompt slots (`hsf_4`, prompts 50 to 74). In the whole-form benchmark, 12 of 4,079 values shown in quick check were wrong. The quick check shows each value beside its handwriting and enables confirmation once every crop has loaded. The server verifies that every field submitted for group confirmation qualifies for it.
+The confidence model fits its scores on held-out NIST writers and held-out printed prompt slots (`hsf_4`, prompts 50 to 74). In the whole-form benchmark, 14 of 4,363 answers marked sure were wrong. The review screen shows one sheet at a time, cut into strips with what Tally read under the handwriting. Values Tally is sure of are approved when the sheet is saved. The rest are marked, and each needs an Enter, edit, or choice first. Shift+Enter accepts the marked answers left on one line of the form, if they are all on screen and none has a digit missing. Suggestions start with answers already checked for the same question, then the other readings. The browser holds back saving until every strip has been on screen, and the server refuses to approve an unsure value as part of a group.
 
-Checkbox detection requires a visible printed outline so a blank area on a misaligned page goes to individual review. Every checkbox shown in quick check was correct in the benchmark.
+A sheet is saved with one request in the background while the next one, already fetched, appears. If a save fails it is retried, and a refused sheet comes back with its answers kept. The request names the value the reviewer saw, so a reading that changed in the meantime is never approved unseen.
+
+Checkbox detection requires a visible printed outline so a blank area on a misaligned page is marked for its own check.
 
 ### Added layouts
 
 A layout is a blank page plus a box and a type for each answer. Scans are aligned to the blank by its printed words, which decide whether it is the right form, and by rule corners, which stop a page with all its words at the top from stretching. Tally then inpaints the blank's own ink out of each field before reading it, and reads a checkbox by how much darker it is than on the blank.
 
-Built-in layouts are read the same way, against blank pages shipped in `eval/models/blanks/` (`tools/make_reader_blanks.py` draws them). Each field is read with a few pixels of margin below its box, because people write down onto the rule. Added layouts review one field at a time until someone turns on the quick check, because its scores were not calibrated on their form. [docs/LAYOUTS.md](LAYOUTS.md) covers setup.
+Built-in layouts are read the same way, against blank pages shipped in `eval/models/blanks/` (`tools/make_reader_blanks.py` draws them). Each field is read with a few pixels of margin below its box, because people write down onto the rule. On added layouts every written answer is marked unsure until someone turns on **Only ask about answers Tally is unsure of**, because the scores were not calibrated on their form. [docs/LAYOUTS.md](LAYOUTS.md) covers setup.
 
 ### Storage
 
-One FastAPI process and a SQLite file support one reviewer on one computer. OCR runs outside write transactions, and image decoding runs off the event loop. A reviewer can save while another batch is being read.
+One FastAPI process and a SQLite file support one reviewer on one computer. OCR runs outside write transactions, and image decoding runs off the event loop. Three pages are read at once, and a reviewer can check the first sheets while the rest are read.
 
 ## Failure behavior
 
-A killed process resumes extraction from the first unread form. A page that will not align gets no suggestions and is shown whole. A layout file with a mistake hides that layout only. If the model file cannot be loaded, the error is logged and other engines are used. If the encryption key is unavailable, retained uploads are refused. A second tab cannot overwrite a decision.
+A killed process goes on with the forms it had not read. A page that will not align gets no suggestions and is shown whole. A layout file with a mistake hides that layout only. If the model file cannot be loaded, the error is logged and other engines are used. If the encryption key is unavailable, retained uploads are refused. A second tab cannot overwrite a decision.
 
 ## Known limits
 

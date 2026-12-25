@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.6.0';
 export const REPOSITORY_URL = 'https://github.com/apandya55/Tally';
 export const LOCAL_WORKSPACE_URL = 'http://localhost:8000/app';
 export const LOCAL_SETUP_COMMANDS = [
@@ -45,7 +45,7 @@ export function pageMetadata(path: string, title: string, description: string): 
       type: 'website',
       ...(url ? { url } : {}),
       siteName: 'Tally',
-      images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: 'Tally’s quick check showing extracted values beside handwritten pantry form fields.' }],
+      images: [{ url: OG_IMAGE_URL, width: 1200, height: 630, alt: 'A handwritten pantry form in Tally, with what it read under each answer.' }],
     },
     twitter: {
       card: 'summary_large_image',

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 
-/** Where each reading sits on the 850 x 1100 pantry form, with the ones checked one at a time marked. */
+/** Where each reading sits on the 850 x 1100 pantry form, with the ones Tally was not sure of marked. */
 const readings: [x: number, y: number, value: string, alone?: boolean][] = [
   [467, 102, '10/9'], [44, 182, 'Imara', true], [427, 182, 'Colva', true], [44, 264, '6852 Main De', true],
   [44, 347, 'Cedar Falls', true], [512, 347, '62903'], [44, 429, '138-9332'], [469, 429, '2', true],
@@ -41,7 +41,7 @@ export function CompareSheet() {
         <input className="compare-range" type="range" min={4} max={96} value={split} onChange={event => setSplit(Number(event.target.value))}
           aria-label="Drag to compare the handwriting with Tally’s reading" />
       </div>
-      <figcaption>Drag to compare the handwriting with Tally’s reading. Values in dashed boxes get checked one at a time. Handwriting from NIST SD19, read by Tally on a laptop.</figcaption>
+      <figcaption>Drag to compare the handwriting with Tally’s reading. Tally wasn’t sure of the values in dashed boxes, so it asks you. Handwriting from NIST SD19, read by Tally on a laptop.</figcaption>
     </figure>
 
     <div className="phone-pairs">

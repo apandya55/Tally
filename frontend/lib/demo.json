@@ -1,96 +1,52 @@
 {
  "page": "test_0000_pantry_intake_flatbed_medium",
  "writer": "f2148_78",
- "quick": [
+ "fields": [
   {
    "id": "pi_date",
    "label": "Date",
    "kind": "date",
    "value": "10/9",
    "answer": "10/9",
+   "sure": true,
+   "options": [
+    "10/7",
+    "10/8",
+    "10/1"
+   ],
    "image": "/examples/pi-date.webp",
    "width": 660,
    "height": 82
   },
-  {
-   "id": "pi_zip",
-   "label": "ZIP",
-   "kind": "zip",
-   "value": "62903",
-   "answer": "62903",
-   "image": "/examples/pi-zip.webp",
-   "width": 636,
-   "height": 135
-  },
-  {
-   "id": "pi_phone",
-   "label": "Phone",
-   "kind": "phone",
-   "value": "138-9332",
-   "answer": "138-9332",
-   "image": "/examples/pi-phone.webp",
-   "width": 660,
-   "height": 90
-  },
-  {
-   "id": "pi_children",
-   "label": "# Children",
-   "kind": "integer",
-   "value": "0",
-   "answer": "0",
-   "image": "/examples/pi-children.webp",
-   "width": 510,
-   "height": 135
-  },
-  {
-   "id": "pi_seniors",
-   "label": "# Seniors (65+)",
-   "kind": "integer",
-   "value": "0",
-   "answer": "0",
-   "image": "/examples/pi-seniors.webp",
-   "width": 510,
-   "height": 135
-  },
-  {
-   "id": "pi_gluten",
-   "label": "Gluten-free needed",
-   "kind": "checkbox",
-   "value": "checked",
-   "answer": "checked",
-   "image": "/examples/pi-gluten.webp",
-   "width": 510,
-   "height": 120
-  },
-  {
-   "id": "pi_vegetarian",
-   "label": "Vegetarian",
-   "kind": "checkbox",
-   "value": "unchecked",
-   "answer": "unchecked",
-   "image": "/examples/pi-vegetarian.webp",
-   "width": 510,
-   "height": 120
-  },
-  {
-   "id": "pi_diabetic",
-   "label": "Diabetic diet",
-   "kind": "checkbox",
-   "value": "unchecked",
-   "answer": "unchecked",
-   "image": "/examples/pi-diabetic.webp",
-   "width": 510,
-   "height": 120
-  }
- ],
- "alone": [
   {
    "id": "pi_firstname",
    "label": "First Name",
    "kind": "name",
    "value": "Imara",
    "answer": "Imara",
+   "sure": false,
+   "options": [
+    "Inara",
+    "Imarn",
+    "mara"
+   ],
    "image": "/examples/pi-firstname.webp",
+   "width": 660,
+   "height": 90
+  },
+  {
+   "id": "pi_lastname",
+   "label": "Last Name",
+   "kind": "name",
+   "value": "Colva",
+   "answer": "Colva",
+   "sure": false,
+   "options": [
+    "Colvo",
+    "Colvn",
+    "Collva"
+   ],
+   "image": "/examples/pi-lastname.webp",
    "width": 660,
    "height": 90
   },
@@ -100,6 +56,12 @@
    "kind": "address",
    "value": "6852 Main De",
    "answer": "6852 Main Dr",
+   "sure": false,
+   "options": [
+    "6852 Main De.",
+    "6852 Main D",
+    "6852 Main Dr"
+   ],
    "image": "/examples/pi-address.webp",
    "width": 660,
    "height": 90
@@ -110,9 +72,147 @@
    "kind": "city",
    "value": "Cedar Falls",
    "answer": "Cedar Falls",
+   "sure": false,
+   "options": [
+    "Cedar Falle",
+    "Cedar Fals",
+    "Ledar Falls"
+   ],
    "image": "/examples/pi-city.webp",
    "width": 660,
    "height": 90
+  },
+  {
+   "id": "pi_zip",
+   "label": "ZIP",
+   "kind": "zip",
+   "value": "62903",
+   "answer": "62903",
+   "sure": true,
+   "options": [
+    "62803",
+    "62993",
+    "62963"
+   ],
+   "image": "/examples/pi-zip.webp",
+   "width": 636,
+   "height": 135
+  },
+  {
+   "id": "pi_phone",
+   "label": "Phone",
+   "kind": "phone",
+   "value": "138-9332",
+   "answer": "138-9332",
+   "sure": true,
+   "options": [
+    "138-9312",
+    "138-9342",
+    "638-9332"
+   ],
+   "image": "/examples/pi-phone.webp",
+   "width": 660,
+   "height": 90
+  },
+  {
+   "id": "pi_hhsize",
+   "label": "# in Household",
+   "kind": "integer",
+   "value": "2",
+   "answer": "2",
+   "sure": false,
+   "options": [
+    "3",
+    "7",
+    "8"
+   ],
+   "image": "/examples/pi-hhsize.webp",
+   "width": 510,
+   "height": 135
+  },
+  {
+   "id": "pi_adults",
+   "label": "# Adults",
+   "kind": "integer",
+   "value": "2",
+   "answer": "2",
+   "sure": false,
+   "options": [
+    "6",
+    "3",
+    "8"
+   ],
+   "image": "/examples/pi-adults.webp",
+   "width": 510,
+   "height": 135
+  },
+  {
+   "id": "pi_children",
+   "label": "# Children",
+   "kind": "integer",
+   "value": "0",
+   "answer": "0",
+   "sure": true,
+   "options": [
+    "5",
+    "6",
+    "9"
+   ],
+   "image": "/examples/pi-children.webp",
+   "width": 510,
+   "height": 135
+  },
+  {
+   "id": "pi_seniors",
+   "label": "# Seniors (65+)",
+   "kind": "integer",
+   "value": "0",
+   "answer": "0",
+   "sure": true,
+   "options": [
+    "5",
+    "09",
+    "8"
+   ],
+   "image": "/examples/pi-seniors.webp",
+   "width": 510,
+   "height": 135
+  },
+  {
+   "id": "pi_gluten",
+   "label": "Gluten-free needed",
+   "kind": "checkbox",
+   "value": "checked",
+   "answer": "checked",
+   "sure": true,
+   "options": [],
+   "image": "/examples/pi-gluten.webp",
+   "width": 510,
+   "height": 120
+  },
+  {
+   "id": "pi_vegetarian",
+   "label": "Vegetarian",
+   "kind": "checkbox",
+   "value": "unchecked",
+   "answer": "unchecked",
+   "sure": true,
+   "options": [],
+   "image": "/examples/pi-vegetarian.webp",
+   "width": 510,
+   "height": 120
+  },
+  {
+   "id": "pi_diabetic",
+   "label": "Diabetic diet",
+   "kind": "checkbox",
+   "value": "unchecked",
+   "answer": "unchecked",
+   "sure": true,
+   "options": [],
+   "image": "/examples/pi-diabetic.webp",
+   "width": 510,
+   "height": 120
   }
  ]
 }

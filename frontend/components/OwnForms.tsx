@@ -76,7 +76,7 @@ export function OwnForms() {
         </ol>
         <p className="columns-note">
           {stage === 'blank' ? 'Fields become spreadsheet columns, in the order shown on the page.'
-            : stage === 'filled' ? 'Handwriting from NIST SD19. Tally misread the allergy note and put a capital T in the signature. On a form you add, every field is checked one at a time until you turn on quick check.'
+            : stage === 'filled' ? 'Handwriting from NIST SD19. Tally misread the allergy note and put a capital T in the signature. On a form you add, you accept every answer yourself until you tell Tally to trust its sure ones.'
               : `${front.fields.length > 15 ? `And ${front.fields.length - 15} more. ` : ''}These four forms were drawn to test field finding. It has not been measured on a collection of real forms.`}
         </p>
       </div>

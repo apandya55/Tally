@@ -1,147 +1,156 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import demo from '../../lib/demo.json';
 import { TallyMarks } from '../../components/TallyMarks';
 
 // tools/make_demo.py recorded this. These are the app's real guesses, mistakes too.
-type Field = (typeof demo.quick)[number];
-type Decision = { field: Field; value: string; status: 'Confirmed' | 'Corrected' | 'Blank' | 'Illegible' };
+type Field = (typeof demo.fields)[number];
+type Answer = { value: string; done: boolean };
 
-const show = (field: Field) => field.kind === 'checkbox' ? field.value.charAt(0).toUpperCase() + field.value.slice(1) : field.value;
+const recorded = (): Record<string, Answer> =>
+  Object.fromEntries(demo.fields.map(field => [field.id, { value: field.value, done: field.sure }]));
+const words = (field: Field, value: string) =>
+  field.kind === 'checkbox' ? (value === 'checked' ? 'Checked' : 'Not checked') : value;
 
 export function DemoReview() {
-  const [aside, setAside] = useState<string[]>([]);
-  const [queue, setQueue] = useState<Field[] | null>(null);
-  const [decisions, setDecisions] = useState<Decision[]>([]);
-  const [value, setValue] = useState('');
-  const [error, setError] = useState('');
+  const [answers, setAnswers] = useState(recorded);
+  const [history, setHistory] = useState<{ id: string; before: Answer }[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const boxes = useRef(new Map<string, HTMLInputElement | HTMLButtonElement>());
+  const save = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const moveFocus = useRef(false);
-  const alone = decisions.filter(decision => queue?.includes(decision.field)).length;
-  const field = queue?.[alone];
-  const total = demo.quick.length + demo.alone.length;
+  const restoreFocus = useRef(false);
+
+  const left = demo.fields.filter(field => !answers[field.id].done);
+  const changed = demo.fields.filter(field => answers[field.id].value !== field.value).length;
 
   useEffect(() => {
-    if (!moveFocus.current) return;
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
     heading.current?.focus();
-    moveFocus.current = false;
-  }, [decisions.length, queue]);
+  }, [saved]);
 
-  function confirmQuick() {
-    const kept = demo.quick.filter(item => !aside.includes(item.id));
-    const next = [...demo.quick.filter(item => aside.includes(item.id)), ...demo.alone];
-    moveFocus.current = true;
-    setDecisions(kept.map(item => ({ field: item, value: item.value, status: 'Confirmed' as const })));
-    setQueue(next);
-    setValue(next[0]?.value ?? '');
+  function change(field: Field, next: Answer) {
+    setHistory([...history, { id: field.id, before: answers[field.id] }]);
+    setAnswers({ ...answers, [field.id]: next });
   }
 
-  function advance(next: Omit<Decision, 'field'>) {
-    if (!field || !queue) return;
-    moveFocus.current = true;
-    setDecisions([...decisions, { field, ...next }]);
-    setValue(queue[alone + 1]?.value ?? '');
-    setError('');
+  function goToUnsure(from?: Field) {
+    const start = from ? demo.fields.indexOf(from) + 1 : 0;
+    const order = [...demo.fields.slice(start), ...demo.fields.slice(0, start)];
+    const next = order.find(field => field !== from && !answers[field.id].done);
+    if (next) boxes.current.get(next.id)?.focus();
+    else window.requestAnimationFrame(() => save.current?.focus());
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!value.trim()) {
-      setError('Enter a value, or mark the field blank or illegible.');
-      return;
+  function accept(field: Field, value = answers[field.id].value) {
+    if (!answers[field.id].done || value !== answers[field.id].value) change(field, { value, done: true });
+    goToUnsure(field);
+  }
+
+  function onKey(event: KeyboardEvent, field: Field) {
+    const digit = event.altKey && !event.shiftKey ? event.code.match(/^Digit([1-3])$/)?.[1] : null;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!event.repeat) accept(field);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      change(field, { value: field.value, done: field.sure });
+    } else if (digit && field.options[Number(digit) - 1]) {
+      event.preventDefault();
+      accept(field, field.options[Number(digit) - 1]);
     }
-    advance({ value: value.trim(), status: value.trim() === field?.value ? 'Confirmed' : 'Corrected' });
   }
 
   function undo() {
-    moveFocus.current = true;
-    setError('');
-    if (!alone) {
-      setQueue(null);
-      setDecisions([]);
-      return;
-    }
-    const previous = decisions[decisions.length - 1];
-    setDecisions(decisions.slice(0, -1));
-    setValue(previous.value || previous.field.value);
+    const last = history[history.length - 1];
+    if (!last) return;
+    setHistory(history.slice(0, -1));
+    setAnswers({ ...answers, [last.id]: last.before });
+    boxes.current.get(last.id)?.focus();
   }
 
-  function reset() {
-    moveFocus.current = true;
-    setAside([]);
-    setQueue(null);
-    setDecisions([]);
-    setError('');
+  function finish() {
+    if (left.length) { boxes.current.get(left[0].id)?.focus(); return; }
+    restoreFocus.current = true;
+    setSaved(true);
   }
 
-  const title = !queue ? 'Quick check' : field?.label ?? 'Review complete';
-  const changed = Boolean(field) && value !== field?.value;
-  return <section className="demo-review" aria-labelledby="demo-field-title">
+  function restart() {
+    restoreFocus.current = true;
+    setAnswers(recorded());
+    setHistory([]);
+    setSaved(false);
+  }
+
+  const total = demo.fields.length;
+  const progress = saved ? `${total} answers saved, ${changed} corrected` : left.length ? `${left.length} to check` : 'Ready to save';
+  return <section className="demo-review" aria-labelledby="demo-title">
     <header className="demo-review-head">
       <div>
-        <p>Pantry intake, 1 form</p>
-        <h2 id="demo-field-title" ref={heading} tabIndex={-1}>{title}</h2>
+        <p>Pantry intake, sheet 1 of 1</p>
+        <h2 id="demo-title" ref={heading} tabIndex={-1}>{saved ? 'Sheet saved' : 'Check this sheet'}</h2>
       </div>
       <div className="demo-status">
-        <span role="status">{decisions.length} of {total} fields reviewed</span>
-        <TallyMarks done={decisions.length} total={total} />
-        <button className="control control-ghost" type="button" disabled={!queue} onClick={undo}>Undo</button>
+        <span role="status">{progress}</span>
+        <TallyMarks done={total - left.length} total={total} />
       </div>
     </header>
 
-    {!queue && <>
-      <p className="demo-quick-help">Compare what was written with what Tally read. Tick any value that looks wrong.</p>
-      <div role="group" aria-label="High-confidence values">
-        <div className="quick-head" aria-hidden="true"><span>Field</span><span>Written</span><span>Tally read</span><span>Looks wrong</span></div>
-        <div className="quick-grid">
-          {demo.quick.map(item => <button key={item.id} type="button" className="quick-tile" aria-pressed={aside.includes(item.id)}
-            aria-label={`${item.label}: ${show(item)}. Looks wrong, set aside`}
-            onClick={() => setAside(aside.includes(item.id) ? aside.filter(id => id !== item.id) : [...aside, item.id])}>
-            <span className="quick-label">{item.label}</span>
-            <span className="quick-image"><Image src={item.image} width={item.width} height={item.height} loading="eager" alt="" /></span>
-            <span className="quick-value">{show(item)}</span>
-            <span className="quick-aside" aria-hidden="true"><span>Set aside</span></span>
-          </button>)}
-        </div>
+    {!saved && <>
+      <p className="demo-help">What Tally read is under the handwriting. A <span className="demo-mark">?</span> means it isn’t sure. Press <kbd>Enter</kbd> to accept an answer, or type over it.</p>
+      <div className="demo-sheet">
+        {demo.fields.map(field => {
+          const answer = answers[field.id];
+          const unsure = !answer.done;
+          const state = `${unsure ? ' unsure' : ''}${answer.value !== field.value ? ' changed' : ''}`;
+          return <div key={field.id} className={`demo-cell${state}`} onFocus={() => setOpen(field.id)}
+            onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}>
+            <label htmlFor={`demo-${field.id}`}>{field.label}</label>
+            <span className="demo-ink"><Image src={field.image} width={field.width} height={field.height} loading="eager" alt="" /></span>
+            {field.kind === 'checkbox'
+              ? <button id={`demo-${field.id}`} type="button" role="checkbox" className="demo-box" aria-checked={answer.value === 'checked'}
+                  ref={node => { if (node) boxes.current.set(field.id, node); }} onKeyDown={event => onKey(event, field)}
+                  onClick={() => change(field, { value: answer.value === 'checked' ? 'unchecked' : 'checked', done: true })}>
+                  <span className={`cb${answer.value === 'checked' ? ' on' : ''}`} />{words(field, answer.value)}
+                </button>
+              : <input id={`demo-${field.id}`} type="text" className="demo-box" value={answer.value} autoComplete="off" spellCheck={false}
+                  aria-describedby={unsure ? `demo-${field.id}-note` : undefined} ref={node => { if (node) boxes.current.set(field.id, node); }}
+                  onFocus={event => event.currentTarget.select()} onKeyDown={event => onKey(event, field)}
+                  onChange={event => change(field, { value: event.target.value, done: event.target.value !== field.value })} />}
+            {unsure && <span className="sr-only" id={`demo-${field.id}-note`}>Not sure.</span>}
+            {open === field.id && unsure && <div className="demo-choices" role="group" aria-label={`Choices for ${field.label}`}>
+              <button type="button" tabIndex={-1} onClick={() => accept(field)}>That’s right</button>
+              {field.options.map(option => <button type="button" tabIndex={-1} className="demo-reading" key={option} onClick={() => accept(field, option)}>{option}</button>)}
+            </div>}
+          </div>;
+        })}
       </div>
-      <div className="quick-actions">
-        <p className="field-help" role="status">{aside.length ? `${aside.length} ${aside.length === 1 ? 'value' : 'values'} set aside to check alone.` : 'Nothing set aside.'}</p>
-        <button className="control control-primary large" type="button" onClick={confirmQuick}>Confirm {demo.quick.length - aside.length} values</button>
+      <div className="demo-foot">
+        <button className="control control-ghost" type="button" disabled={!history.length} onClick={undo}>Undo</button>
+        <button className={`control large ${left.length ? 'control-outline' : 'control-primary'}`} type="button" ref={save} onClick={finish}>
+          {left.length ? `Check ${left.length} more` : 'Save sheet'}
+        </button>
       </div>
     </>}
 
-    {field && <form onSubmit={submit}>
-      <div className="demo-pair">
-        <div className="demo-source">
-          <p className="demo-field-label">Source handwriting</p>
-          <Image src={field.image} width={field.width} height={field.height} loading="eager" alt={`Handwritten ${field.label.toLowerCase()} on the sample form`} />
-        </div>
-        <div className="demo-read">
-          <label className="demo-field-label" htmlFor="demo-value">What Tally read</label>
-          <input id="demo-value" className={changed ? 'changed' : undefined} type="text" value={value} autoComplete="off" aria-describedby="demo-error"
-            aria-invalid={Boolean(error)} onChange={event => { setValue(event.target.value); setError(''); }} />
-          <p className="form-error" id="demo-error" role="alert">{error}</p>
-        </div>
-      </div>
-      <div className="demo-actions">
-        <button className="control control-primary large" type="submit">{value === field.value ? 'Confirm value' : 'Save correction'}</button>
-        <button className="control control-outline large" type="button" onClick={() => advance({ value: '', status: 'Blank' })}>Mark blank</button>
-        <button className="control control-outline large" type="button" onClick={() => advance({ value: '', status: 'Illegible' })}>Mark illegible</button>
-      </div>
-    </form>}
-
-    {queue && !field && <>
+    {saved && <>
       <table className="demo-table">
-        <thead><tr><th scope="col">Field</th><th scope="col">Reviewed value</th><th scope="col">Decision</th></tr></thead>
-        <tbody>{decisions.map(decision => <tr key={decision.field.id} className={decision.status === 'Confirmed' ? undefined : 'mine'}>
-          <th scope="row">{decision.field.label}</th><td>{decision.value || '—'}</td><td>{decision.status}</td>
-        </tr>)}</tbody>
+        <thead><tr><th scope="col">Field</th><th scope="col">Answer</th><th scope="col">Result</th></tr></thead>
+        <tbody>{demo.fields.map(field => {
+          const { value } = answers[field.id];
+          const mine = value !== field.value;
+          return <tr key={field.id} className={mine ? 'mine' : undefined}>
+            <th scope="row">{field.label}</th><td>{words(field, value) || '—'}</td><td>{mine ? 'Corrected' : field.sure ? 'Approved with the sheet' : 'Accepted'}</td>
+          </tr>;
+        })}</tbody>
       </table>
       <div className="demo-actions">
         <a className="control control-primary large" href="/#install">Install locally</a>
-        <button className="control control-outline large" type="button" onClick={reset}>Restart demo</button>
+        <button className="control control-outline large" type="button" onClick={restart}>Restart demo</button>
       </div>
     </>}
   </section>;

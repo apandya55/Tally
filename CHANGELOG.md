@@ -1,8 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
-- Added a time result: ~30% less time than typing on 50 event sign-in sheets.
+- A new review screen. You check a whole sheet at once, with what Tally read under each line of handwriting. A **?** marks the answers it isn't sure of. Enter accepts one and moves to the next, typing replaces it, and one save approves the rest of the sheet.
+- The next sheet is already loaded when you save, and saving happens in the background. If a save fails, Tally tries again and keeps your answers.
+- You can start checking as soon as the first sheet is read. Before, a batch opened only once every sheet was done.
+- No form to pick. Tally works out which form each page is, in any rotation, and splits a mixed stack into one batch per form.
+- Unsure answers come with up to three suggestions: answers you checked on earlier sheets, then other readings. They narrow as you type, and the down arrow steps through them.
+- **Shift+Enter** accepts the rest of a line at once.
+- **Same on every sheet** fills in an answer such as the event name across the batch.
+- **Undo** takes back the last answer or the last saved sheet.
+- **Copy rows** copies the answers to paste under the last row of a spreadsheet you already keep. Tally remembers your export choices.
+- Drop or paste files anywhere on the workspace, or on the finish screen to start the next stack, and the batch list shows how many sheets are left to check.
+- Tally reads several pages at once and skips a second reading of numbers that already meet the confidence threshold.
+- The confidence score now covers words as well as numbers, so a clear name or address can be approved with the sheet.
+- Tally no longer asks about a plain yes or no it is sure of, and writes amounts one way: "9mi" becomes "9 mi".
+- On added sign-in sheets, empty cells no longer need a check of their own.
+- A blank form without a title takes its layout name from the file.
+- The browser demo works like the new review screen.
+- Added a time result: ~30% less time than typing on 50 event sign-in sheets. It was timed before this release.
 
 ## 0.5.0
 

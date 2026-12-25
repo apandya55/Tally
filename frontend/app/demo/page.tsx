@@ -8,7 +8,7 @@ export default function DemoPage() {
   return <MarketingSite>
     <main id="main" className="marketing-container demo-main" tabIndex={-1}>
       <h1 className="sr-only">Browser demo</h1>
-      <p className="demo-intro">Try reviewing a pantry intake form made from NIST handwriting samples. Tally recorded these readings on a Mac. Some need correcting. Refreshing the page resets your review.</p>
+      <p className="demo-intro">This pantry form is made from NIST handwriting samples. The readings are what Tally got on a Mac, and some are wrong. Refresh the page to start over.</p>
       <DemoReview />
     </main>
   </MarketingSite>;

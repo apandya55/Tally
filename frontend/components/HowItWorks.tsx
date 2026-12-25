@@ -9,7 +9,7 @@ const checks: { label: string; image: string; width: number; height: number; rea
 const columns = ['Last name', 'Address', 'ZIP'];
 const row = ['Colva', '6852 Main Dr', '62903'];
 
-/** The whole idea in one look: paper, a quick check, a spreadsheet. */
+/** The whole idea in one look: paper, a check, a spreadsheet. */
 export function HowItWorks() {
   return <ol className="flow" aria-label="How Tally works">
     <li>
@@ -24,7 +24,7 @@ export function HowItWorks() {
     <li>
       <div className="flow-head">
         <h2><span>2</span> Check what Tally read</h2>
-        <p>It makes mistakes. You fix them.</p>
+        <p>Each reading sits under the handwriting. You fix the mistakes.</p>
       </div>
       <ul className="flow-card flow-checks">
         {checks.map(({ label, image, width, height, read, fixed }) => <li key={label} className={fixed ? 'wrong' : undefined}>

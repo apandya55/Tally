@@ -17,7 +17,9 @@ The answer key comes from the printed prompts above the boxes. Tesseract read ea
 
 ## Time saved
 
-Tally took ~30% less time than typing on 50 event sign-in sheets. Other forms and batch sizes will differ.
+Before 0.6.0, Tally took ~30% less time than typing on 50 event sign-in sheets. Other forms and batch sizes will differ.
+
+In a separate [automated comparison](results/workflow.json), Chromium opened the workspace on a running server, uploaded three copies of the same practice sign-in sheet, corrected readings from the answer key and downloaded Excel. All 12 rows matched in both versions. Repeating the event name cut the text replaced from 111 characters to 53. The script used 24 controls instead of 34, excluding text replacements. One run took 4.94 seconds in 0.6.0 and 9.02 seconds in 0.5.0. The script did not spend time reading handwriting or typing each character. Repeated pages favor reuse.
 
 ## Field benchmark
 
@@ -41,23 +43,27 @@ ZIP codes and counts are strips exactly as someone wrote them. Phone numbers joi
 
 | Test, 226 writers | With Apple Vision (500 pages) | Without Apple Vision (300 pages) |
 | --- | ---: | ---: |
-| Number fields exact | 2,221 of 2,542 (87.4%, 85.0 to 89.6) | 1,316 of 1,533 (85.8%, 83.1 to 88.6) |
-| Word fields exact | 1,749 of 2,452 (71.3%, 69.1 to 73.5) | 956 of 1,476 (64.8%, 61.9 to 67.6) |
-| Boxes read correctly | 1,642 of 1,663 (98.7%) | 994 of 1,000 (99.4%) |
-| Blank fields left blank | 830 of 843 (98.5%) | 484 of 491 (98.6%) |
+| Number fields exact | 2,231 of 2,542 (87.8%, 85.5 to 90.0) | 1,312 of 1,533 (85.6%, 82.7 to 88.3) |
+| Word fields exact | 1,829 of 2,452 (74.6%, 72.3 to 76.7) | 1,032 of 1,476 (69.9%, 67.2 to 72.7) |
+| Boxes read correctly | 1,643 of 1,663 (98.8%) | 995 of 1,000 (99.5%) |
+| Blank fields left blank | 832 of 843 (98.7%) | 484 of 491 (98.6%) |
 | Pages that would not align | 0 of 500 | 0 of 300 |
-| Confidence AUROC | 0.942 | 0.926 |
-| Expected calibration error | 0.009 | 0.021 |
-| Errors in the least-trusted third | 304 of 319 | 201 of 215 |
-| Quick-check values correct | 4,067 of 4,079 (99.7%, 99.5 to 99.9) | 2,210 of 2,217 (99.7%) |
-| Quick check: numbers only | 1,596 of 1,606 (99.4%) | 733 of 738 (99.3%) |
-| Actions per form (15.0 before) | 7.8 | 8.6 |
+| Confidence AUROC, numbers | 0.935 | 0.933 |
+| Expected calibration error, numbers | 0.011 | 0.029 |
+| Number errors in the least-trusted third | 292 of 309 | 206 of 219 |
+| Answers marked sure that were right | 4,349 of 4,363 (99.7%, 99.5 to 99.8) | 2,168 of 2,173 (99.8%, 99.6 to 100.0) |
+| Marked sure: numbers only | 1,490 of 1,501 (99.3%) | 561 of 564 (99.5%) |
+| Marked sure: words only | 387 of 388 (99.7%) | 131 of 131 (100.0%) |
+| Actions per form, one answer at a time | 7.3 | 8.8 |
+| Actions per form, accepting whole lines | 6.6 | 7.5 |
 
-With Apple Vision enabled, exact matches for number fields were 92.6% on simulated flatbed scans, 92.1% on simulated photos, and 77.2% on simulated 100 DPI scans. If a page fails alignment, every field on it counts as a miss.
+With Apple Vision enabled, exact matches for number fields were 93.2% on simulated flatbed scans, 93.0% on simulated photos, and 76.8% on simulated 100 DPI scans. If a page fails alignment, every field on it counts as a miss.
 
 The run without Vision still had the macOS word list that the dictionary bonus uses. The Docker image has none, so it reads words without that bonus.
 
-The action count includes one quick check per form and one decision for each remaining field. The benchmark has no timings for human review.
+The action counts include one save per form, which approves everything marked sure. The first adds one decision for each other field. The second assumes a reviewer who fixes each wrong answer and accepts the right ones after it on a line together. Checking every field would take 15.0. The benchmark has no timings for human review.
+
+These are estimates, not keystroke counts. They omit typing, scrolling, and extra checks for malformed numbers or lines split across a narrow screen. The 0.6.0 reader scores words separately, uses yes/no as a confidence signal and standardizes amounts such as `9mi` to `9 mi`. It also interprets some letter shapes as digits before units. Review those guesses against the original.
 
 ### Changes since 0.4.0
 
@@ -128,4 +134,4 @@ make results
 
 To rerun only the published evaluation tables against the bundled ONNX model and fitted confidence file without retraining, unpack the NIST archives, run `extract_nist.py` and `audit_key.py`, and run `make results` (which executes `compare.py`, `calibrate.py test`, `added_layouts.py`, and `paragraph.py`).
 
-The second command writes `eval/models/handwriting.onnx`. Training takes about 3.5 hours on an M5 laptop, and a fresh run will differ slightly. Without `--wide` and `--blocks`, `train.py` builds the 0.4.0 model.
+The second training command writes `eval/models/handwriting.onnx`. Training takes about 3.5 hours on an M5 laptop, and a fresh run will differ slightly. Without `--wide` and `--blocks`, `train.py` builds the 0.4.0 model.
