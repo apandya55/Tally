@@ -171,14 +171,29 @@
 .demo-review-head > div > p { color: var(--pencil); font-size: 15px; }
 .demo-review-head h2 { font-size: 36px; line-height: 1.1; letter-spacing: -.024em; }
 .demo-status { display: grid; gap: 8px; justify-items: end; font-size: 15px; font-variant-numeric: tabular-nums; }
-.demo-quick-help { margin-top: -8px; color: var(--pencil); }
-.demo-field-label { display: block; font: 400 14px / 1.4 var(--mono); letter-spacing: -.02em; color: var(--pencil); }
-.demo-pair { border-top: 2px solid var(--ink); }
-.demo-pair .demo-source { display: grid; align-content: space-between; gap: 20px; min-height: 196px; padding: 14px 0 20px; border-bottom: 1px solid var(--line); }
-.demo-pair .demo-source img { display: block; width: auto; max-width: 100%; height: auto; max-height: 120px; mix-blend-mode: multiply; }
-.demo-pair .demo-read { padding-top: 14px; }
-.demo-read input { min-height: 68px; border-bottom: 2px solid var(--ink); font: 500 34px / 1.2 var(--mono); letter-spacing: -.03em; }
-.demo-read input.changed { color: var(--pen); border-bottom-color: var(--pen); }
+.demo-help { margin-top: -8px; color: var(--pencil); }
+.demo-mark { color: #92400e; font-weight: 600; }
+/* The form as it is on paper: handwriting, and what Tally read on the line below. */
+.demo-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px 24px; border-top: 2px solid var(--ink); padding: 20px 0 48px; }
+.demo-cell { position: relative; display: grid; grid-template-rows: auto 48px auto; min-width: 0; }
+.demo-cell > label { font: 400 14px / 1.4 var(--mono); letter-spacing: -.02em; color: var(--pencil); }
+.demo-ink { display: flex; align-items: center; }
+.demo-ink img { display: block; width: auto; max-width: 100%; height: auto; max-height: 46px; mix-blend-mode: multiply; filter: contrast(1.25) brightness(1.04); }
+.demo-box, input.demo-box[type='text'] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; border: 0; border-bottom: 1px solid var(--edge); background: var(--paper); color: var(--ink); padding: 0 24px 0 8px; font: 500 17px / 1 var(--mono); letter-spacing: -.02em; text-align: start; }
+button.demo-box { font: 400 16px / 1 var(--sans); letter-spacing: 0; }
+.demo-cell.unsure .demo-box { border-bottom: 2px solid #b45309; background: #fef8ec; }
+.demo-cell.unsure::after { content: '?'; position: absolute; right: 8px; bottom: 12px; color: #92400e; font-weight: 600; line-height: 1; pointer-events: none; }
+.demo-cell.changed .demo-box { color: var(--pen); }
+/* Room for the choices above the bar at the bottom. */
+.demo-cell .demo-box { scroll-margin-block: 88px 172px; }
+.demo-cell .demo-box:focus-visible { outline: 2px solid var(--pen); outline-offset: 0; background: var(--paper); }
+.demo-choices { position: absolute; z-index: 2; top: calc(100% + 4px); left: 0; display: flex; flex-wrap: wrap; width: max-content; max-width: calc(100% + 16px); border-radius: 4px; background: var(--ink); font-size: 14px; }
+.demo-choices button { flex: none; min-height: 36px; border: 0; background: none; color: #fff; padding: 0 10px; font-weight: 600; white-space: nowrap; }
+.demo-choices .demo-reading { font: 400 14px / 1 var(--mono); letter-spacing: -.02em; }
+.demo-choices button + button { border-left: 1px solid rgb(255 255 255 / .24); }
+@media (hover: hover) { .demo-choices button:hover { background: var(--pen); } }
+.demo-foot { position: sticky; z-index: 3; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 16px; border-top: 2px solid var(--ink); background: var(--paper); padding-block: 12px; }
+.demo-foot .control.large { min-width: 176px; }
 .demo-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .demo-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--ink); font-size: 15px; }
 .demo-table :is(th, td) { padding: 10px 20px 10px 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; vertical-align: baseline; }
@@ -246,7 +261,6 @@
   .ruled { font-size: 13px; }
   .demo-review-head h2 { font-size: 30px; }
   .demo-status { justify-items: start; }
-  .demo-read input { font-size: 28px; }
   .demo-actions .control-primary { width: 100%; min-height: 52px; }
   .demo-table thead { display: none; }
   .demo-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }

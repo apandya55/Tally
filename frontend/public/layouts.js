@@ -93,6 +93,8 @@
     editor.busy = busy;
     setSampleButtonLabel($('#add-layout'), label || 'Add a layout');
     $('#add-layout').disabled = busy || !state.backendReady;
+    $('#waiting-add').disabled = busy;
+    $('#waiting-add').textContent = label || 'Add a blank copy';
   }
 
   function requestDraft(file, page) {
@@ -102,8 +104,16 @@
     return api('/api/templates/draft', {method: 'POST', body: data});
   }
 
+  // "tool-library_signin.pdf" is a fair first name. "scan0042" is not.
+  function nameOf(file) {
+    const words = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    if (/\d{3}/.test(words) || !/[a-z]{3}/i.test(words)) return '';
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
   async function addLayout(file) {
-    const error = $('#layout-add-error');
+    // Someone adding a form for scans they already chose is looking at the upload panel.
+    const error = state.files.length ? $('#upload-error') : $('#layout-add-error');
     error.textContent = '';
     if (editor.busy) return;
     if (/\.(heic|heif)$/i.test(file.name) && !state.readsHeic) {
@@ -121,7 +131,7 @@
     setBusy(true, 'Reading blank form…');
     try {
       const draft = await requestDraft(file, 1);
-      open({id: null, file, page: 1, pageCount: draft.page_count, title: draft.title, quick: draft.quick_check, fields: draft.fields, image: draft.image, warnings: draft.warnings});
+      open({id: null, file, page: 1, pageCount: draft.page_count, title: draft.title || nameOf(file), quick: draft.quick_check, fields: draft.fields, image: draft.image, warnings: draft.warnings});
     } catch (problem) {
       error.textContent = problem.message;
     } finally {
@@ -497,7 +507,8 @@
       const added = !editor.id;
       await loadLayouts(saved.id);
       close();
-      toast(added ? 'Layout saved. Upload filled copies to start a batch.' : 'Layout saved');
+      toast(!added ? 'Layout saved' : state.files.length ? 'Layout saved. Your scans are ready to read.' : 'Layout saved. Add filled copies to start a batch.');
+      if (added && state.files.length) $('#read-waiting').focus();
     } catch (error) {
       $('#layout-error').textContent = error.message;
     } finally {
@@ -510,7 +521,6 @@
   });
 
   $('#add-layout').addEventListener('click', () => $('#layout-file').click());
-  $('#add-layout-inline').addEventListener('click', () => $('#add-layout').click());
   $('#layout-file').addEventListener('change', event => {
     const [file] = event.target.files;
     event.target.value = '';
