@@ -76,8 +76,12 @@ def deskew(page: Image.Image) -> Image.Image:
     import cv2
 
     gray = np.asarray(page.convert("L"))
+    if min(gray.shape) < 8:
+        return page
     ratio = 1000 / max(gray.shape)
-    small = cv2.resize(gray, None, fx=ratio, fy=ratio, interpolation=cv2.INTER_AREA)
+    new_w = max(1, round(gray.shape[1] * ratio))
+    new_h = max(1, round(gray.shape[0] * ratio))
+    small = cv2.resize(gray, (new_w, new_h), interpolation=cv2.INTER_AREA)
     dark = _ink(small, max(small.shape) / LONG_SIDE).astype(np.float32)
     height, width = dark.shape
 

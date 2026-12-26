@@ -158,28 +158,34 @@ def expand_upload(
         import fitz
 
         document = fitz.open(stream=raw, filetype="pdf")
-        if document.needs_pass:
+        try:
+            if document.needs_pass:
+                raise HTTPException(400, "This PDF has a password. Save a copy without a password and retry.")
+            if document.page_count > max_pages:
+                raise HTTPException(413, f"A batch can contain at most {MAX_BATCH_PAGES} pages")
+            pages = []
+            output_size = 0
+            max_side = 4096
+            for page in document:
+                rect = page.rect
+                if rect.width <= 0 or rect.height <= 0:
+                    raise HTTPException(400, "PDF page has invalid dimensions")
+                render_scale = min(
+                    PDF_RENDER_SCALE,
+                    (MAX_PDF_PAGE_PIXELS / max(rect.width * rect.height, 1)) ** 0.5,
+                    max_side / max(rect.width, rect.height),
+                )
+                pixmap = page.get_pixmap(matrix=fitz.Matrix(render_scale, render_scale), alpha=False)
+                page_bytes = pixmap.tobytes("png")
+                output_size += len(page_bytes)
+                if output_size > max_output_bytes:
+                    raise HTTPException(413, "Expanded forms exceed the 100 MB batch limit")
+                pages.append((".png", page_bytes))
+            if not pages:
+                raise ValueError("PDF has no pages")
+            return pages
+        finally:
             document.close()
-            raise HTTPException(400, "This PDF has a password. Save a copy without a password and retry.")
-        if document.page_count > max_pages:
-            document.close()
-            raise HTTPException(413, f"A batch can contain at most {MAX_BATCH_PAGES} pages")
-        pages = []
-        output_size = 0
-        for page in document:
-            rect = page.rect
-            render_scale = min(PDF_RENDER_SCALE, (MAX_PDF_PAGE_PIXELS / max(rect.width * rect.height, 1)) ** 0.5)
-            pixmap = page.get_pixmap(matrix=fitz.Matrix(render_scale, render_scale), alpha=False)
-            page_bytes = pixmap.tobytes("png")
-            output_size += len(page_bytes)
-            if output_size > max_output_bytes:
-                document.close()
-                raise HTTPException(413, "Expanded forms exceed the 100 MB batch limit")
-            pages.append((".png", page_bytes))
-        document.close()
-        if not pages:
-            raise ValueError("PDF has no pages")
-        return pages
     except ImportError as exc:
         raise HTTPException(
             503,

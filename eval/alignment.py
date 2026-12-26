@@ -371,12 +371,18 @@ def align_to_template(image: Image.Image, template_id: str) -> Alignment:
 def fields_outside(template_id: str, matrix: list, margin: float = 0.01) -> list[str]:
     """Labels of fields that fall off the edge of the picture this matrix was found in."""
     width, height = layouts.get(layouts.reading_id(template_id)).image_size
-    back = np.linalg.inv(np.array(matrix, dtype=float))
+    try:
+        back = np.linalg.inv(np.array(matrix, dtype=float))
+    except np.linalg.LinAlgError:
+        return [" ".join(field.label.split()) for field in layouts.get(template_id).fields]
     missing = []
     for field in layouts.get(template_id).fields:
         x, y, w, h = field.bbox_frac
         corners = np.array([[a * width, b * height, 1.0] for a in (x, x + w) for b in (y, y + h)]).T
         found = back @ corners
+        if np.any(np.abs(found[2]) < 1e-12):
+            missing.append(" ".join(field.label.split()))
+            continue
         across, down = found[0] / found[2] / width, found[1] / found[2] / height
         if min(across.min(), down.min()) < -margin or max(across.max(), down.max()) > 1 + margin:
             missing.append(" ".join(field.label.split()))

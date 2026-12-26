@@ -483,8 +483,11 @@ def _store_batch(
             continue
         path = batch_dir / f"{form_id}{suffix}"
         path.write_bytes(raw)
-        with Image.open(path) as image:
-            quality = image_quality(image)
+        try:
+            with Image.open(path) as image:
+                quality = image_quality(image)
+        except Exception:
+            quality = {"ok": False, "issues": ["file is not a readable image"]}
         if position in unmatched:
             _note_unmatched(quality)
         retained_path = str(path)
@@ -659,7 +662,7 @@ def form_image(form_id: str):
         row = conn.execute("SELECT image_path FROM forms WHERE id = ?", (form_id,)).fetchone()
     if not row or not row["image_path"] or not Path(row["image_path"]).exists():
         raise HTTPException(404, reading.SCAN_GONE)
-    return FileResponse(row["image_path"])
+    return FileResponse(row["image_path"], headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/forms/{form_id}/fields/{field_id}/context")
@@ -1043,7 +1046,7 @@ def static_asset(asset_path: str):
     example = re.fullmatch(r"examples/[a-z0-9-]+\.webp", asset_path)
     if (asset_path in ASSET_FILES or example) and candidate == FRONTEND.resolve() / asset_path and candidate.is_file():
         return FileResponse(candidate)
-    if asset_path.startswith("_next/static/") and ".." not in Path(asset_path).parts and not asset_path.endswith(".map"):
+    if asset_path.startswith("_next/static/") and ".." not in Path(asset_path).parts and not asset_path.lower().endswith(".map"):
         next_root = (FRONTEND / "_next" / "static").resolve()
         if candidate.is_relative_to(next_root) and candidate.is_file():
             return FileResponse(candidate)

@@ -110,6 +110,10 @@ def body_limit(method: str, path: str) -> tuple[int, str] | None:
     return None
 
 
+class _BodyTooLarge(Exception):
+    pass
+
+
 class UploadBodyLimit:
     """Bound multipart memory before any upload can spill to a disk spool."""
 
@@ -121,19 +125,31 @@ class UploadBodyLimit:
         if capped is None:
             return await self.app(scope, receive, send)
         limit, too_large = capped
-        length = Headers(scope=scope).get("content-length", "0")
-        if not length.isdigit() or int(length) > limit:
-            return await JSONResponse({"detail": too_large}, status_code=413)(scope, receive, send)
+        headers = Headers(scope=scope)
+        length = headers.get("content-length")
+        if length is not None:
+            if not length.isdigit() or int(length) > limit:
+                return await JSONResponse({"detail": too_large}, status_code=413)(scope, receive, send)
         received = 0
+        response_started = False
 
         async def bounded_receive():
             nonlocal received
             event = await receive()
             received += len(event.get("body", b""))
             if received > limit:
-                from fastapi import HTTPException
-
-                raise HTTPException(413, too_large)
+                raise _BodyTooLarge()
             return event
 
-        return await self.app(scope, bounded_receive, send)
+        async def tracking_send(message):
+            nonlocal response_started
+            if message.get("type") == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            return await self.app(scope, bounded_receive, tracking_send)
+        except _BodyTooLarge:
+            if not response_started:
+                return await JSONResponse({"detail": too_large}, status_code=413)(scope, receive, send)
+            raise

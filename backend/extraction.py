@@ -130,7 +130,10 @@ def read_custom_field(
         return Reading(mark.text, mark.confidence, "glance" if mark.text else "check")
     # People write down onto the rule and a little past it, and a blurry page
     # lines up a pixel or two off, so read a bit below the box.
+    left, right = max(0, left), min(image.width, right)
     top, bottom = max(0, top - round(FIELD_SLACK[0] * scale)), min(image.height, bottom + round(FIELD_SLACK[1] * scale))
+    if right <= left or bottom <= top:
+        return Reading()
     crop, clean = remove_print(image.crop((left, top, right, bottom)), blank[top:bottom, left:right], scale)
     reading = read_field(crop, spec.field_type, scale, (1, 1))
     if not clean:

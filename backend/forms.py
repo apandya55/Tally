@@ -107,8 +107,13 @@ def read_blank(filename: str, raw: bytes, page: int = 1, *, detect: bool = True)
             document.close()
     else:
         ((_, clean),) = expand_upload(filename, raw)
-        blank = _normalize(deskew(layouts.image_from(clean).convert("RGB")))
-        fields = detect_fields(blank, _page_words(blank)) if detect else []
+        try:
+            blank = _normalize(deskew(layouts.image_from(clean).convert("RGB")))
+            fields = detect_fields(blank, _page_words(blank)) if detect else []
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(400, "Image could not be read. Upload a readable PNG, JPG, WebP, or PDF.") from exc
     return {"image": blank, "page": page, "page_count": count, "title": title, "quick_check": False, "fields": fields}
 
 

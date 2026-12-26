@@ -25,16 +25,29 @@ def _clean_text(value: str) -> str:
     return _CONTROL_CHARACTERS.sub("", value or "")
 
 
+def _is_formula_trigger(value: str) -> bool:
+    """Whether a string could be interpreted as a formula by Excel, Sheets, or LibreOffice."""
+    if not value:
+        return False
+    stripped = value.lstrip(" \t\r\n")
+    if value[0] in "=@\t\r\n" or stripped.startswith(("=", "@")):
+        return True
+    if stripped and stripped[0] in "+-":
+        # Allow genuine international phone numbers like "+1 (617) 555-0192" (must start with +,
+        # followed immediately by a digit, contain only phone punctuation, and have 7-15 digits).
+        if stripped[0] == "+" and re.fullmatch(r"\+\d[\d\s().-]*", stripped):
+            digit_count = sum(ch.isdigit() for ch in stripped)
+            if 7 <= digit_count <= 15:
+                return False
+        return True
+    return False
+
+
 def _csv_safe(value: Any) -> Any:
     """Stop a spreadsheet from running a CSV value as a formula. Phone numbers are unaffected."""
     if not isinstance(value, str) or not value:
         return value
-    stripped = value.lstrip(" \t\r\n")
-    if (
-        value[0] in "=@\t\r\n"
-        or stripped.startswith(("=", "@"))
-        or (stripped and stripped[0] in "+-" and not re.fullmatch(r"[+-](?=.*\d)[\d\s().-]*", stripped))
-    ):
+    if _is_formula_trigger(value):
         return f"'{value}"
     return value
 
@@ -288,6 +301,8 @@ def to_xlsx(table: Table, *, include_meta: bool = True) -> tuple[bytes, str]:
             if isinstance(value, str) and value:
                 cell.data_type = "s"  # keep this text, even if it starts like a formula
                 cell.number_format = "@"  # dont let Excel mess with ZIP codes or dates
+                if _is_formula_trigger(value):
+                    cell.quotePrefix = True  # extra safeguard if re-edited in Excel/Calc
             if row_number == 1:
                 cell.font = header_font
     for column, key in enumerate(table.keys, 1):
