@@ -62,9 +62,9 @@ export default function HomePage() {
           <div className="results-main">
             <h2 id="results-title">How accurate is it?</h2>
             <p className="results-lede">Not perfect, which is why you check its work. On simulated scans and photos of whole forms, Tally read about 88% of number answers and 75% of names and words exactly.</p>
-            <h3>Single numbers: 91% read exactly</h3>
+            <h3>Cropped numbers: 91% read exactly</h3>
             <p className="muted">A test on 2,000 handwritten numbers, cut out one by one, from 226 people whose writing Tally was not trained on.</p>
-            <div className="bars" role="img" aria-label="Number fields read exactly: Tally 91.3%, Apple Vision 69.8%, Tesseract 11.3%">
+            <div className="bars" role="img" aria-label="Cropped number fields read exactly: Tally 91.3%, Apple Vision 69.8%, Tesseract 11.3%">
               {bars.map(([name, value, low, high, lead]) => <div className="bar-row" key={name} aria-hidden="true">
                 <span className="bar-name">{name}</span>
                 <span className="track">
@@ -76,8 +76,8 @@ export default function HomePage() {
             </div>
             <p className="results-note">Handwriting comes from NIST. Brackets show the 95% interval when resampling writers. On 50 event sign-in sheets, Tally took ~30% less time than typing. <a href={BENCHMARK_URL}>Read the benchmark</a></p>
             <dl className="results-facts">
-              <dt>94%</dt><dd>of number errors were in the least-trusted third</dd>
-              <dt>6.6</dt><dd>review actions per form when you accept whole lines, out of 15 answers</dd>
+              <dt>94%</dt><dd>of number errors on 500 simulated pages were in the least-trusted third</dd>
+              <dt>6.6</dt><dd>estimated review actions per simulated form when you accept whole lines, out of 15 answers</dd>
             </dl>
           </div>
           <div className="results-dots">
@@ -88,7 +88,7 @@ export default function HomePage() {
               {Array.from({ length: sureWrong }, (_, index) => sureAnswers - 1 - index).map(at => <rect key={at} x={(at % 71) * 6} y={Math.floor(at / 71) * 6} width="4" height="4" fill="#a3261d" />)}
             </svg>
             <h3>{sureWrong} of {sureAnswers.toLocaleString('en-US')} answers marked sure were wrong</h3>
-            <p className="muted">The red squares at the end. That count includes checkboxes and blanks. For numbers alone, 99.3% were right.</p>
+            <p className="muted">The red squares at the end, from 500 simulated pages. That count includes checkboxes and blanks. For numbers alone, 99.3% were right.</p>
           </div>
         </div>
       </section>

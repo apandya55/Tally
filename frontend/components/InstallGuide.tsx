@@ -59,7 +59,7 @@ export function InstallGuide() {
           <div>
             <p className="mono-label">Names and free text read by:</p>
             <p className="ruled">{computer === 'mac' ? 'Apple Vision' : 'Tally’s own model'}</p>
-            <p className="install-note">{computer === 'mac' ? 'Needs the Xcode command line tools.' : 'Expect to correct about half the word fields. Tesseract is an optional fallback.'}</p>
+            <p className="install-note">{computer === 'mac' ? 'Needs the Xcode command line tools.' : 'Check these closely: Tally misreads more of them without Apple Vision. Tesseract is an optional fallback.'}</p>
           </div>
         </div> : <div className="install-facts">
           <p>{DOWNLOAD_URL ? 'The Windows download has not been tested on a real PC yet. If it doesn’t start, email me and I’ll help.' : <>Native Windows support is unavailable in <code>v{APP_VERSION}</code>.</>} You can {DOWNLOAD_URL ? 'also ' : ''}run Tally through Docker Desktop or WSL2, or try the demo in your browser.</p>

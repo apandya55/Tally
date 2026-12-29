@@ -18,6 +18,11 @@
 - On added sign-in sheets, empty cells no longer need a check of their own.
 - A blank form without a title takes its layout name from the file.
 - The browser demo works like the new review screen.
+- If Apple's text recognition fails to load on a busy Mac, Tally starts it again. Before, it stayed off until Tally was restarted.
+- In CSV files, an answer that a spreadsheet could run as a formula now always gets an apostrophe in front, including short ones such as `+1-2` and `-5`. Phone numbers such as `+1 555-0101` stay as written.
+- A very long, thin PDF page is scaled down before it is read, and a blank form too narrow to use gets a clear message instead of a server error.
+- The local database uses SQLite's write-ahead log, so a sheet can be opened while another one is being saved.
+- The nonprofit pilot kit has a 15-minute setup script, a one-page volunteer guide and two blank forms to print.
 - Added a time result: ~30% less time than typing on 50 event sign-in sheets. It was timed before this release.
 
 ## 0.5.0
@@ -38,7 +43,7 @@
 - A download for people without developer tools: unzip and double-click **Start Tally** (Apple-chip Macs; the Windows launcher is untested on a real PC).
 - **Copy summary** on a finished batch gives the form count, people, corrections, and review time, with no answers.
 - The quick test uses real handwriting from the public NIST collection instead of a computer font.
-- Better handwriting reading. On the held-out whole-form test, exact matches rose from 77.8% to 87.4% for number fields and from 56.7% to 71.3% for word fields.
+- Better handwriting reading. On 500 simulated full pages by held-out writers, exact matches rose from 77.8% to 87.4% for number fields and from 56.7% to 71.3% for word fields.
   - A larger recognizer (6.4M parameters, up from 2M), trained with blur, folds, stains, and faded contrast like cheap scanners produce. Cropped NIST numbers: 90.0% to 91.3%.
   - Apple Vision and the recognizer check each other: Vision proposes readings and the recognizer scores them against the ink.
   - Built-in layouts align and read through the added-layout path. No test page failed to align, down from 20 of 500.
