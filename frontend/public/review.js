@@ -212,7 +212,7 @@ const review = (() => {
     if (!target.pages.has(form.id)) {
       const page = (async () => {
         const response = await localFetch(form.page_url, {headers: withAuthHeaders()}, 30000);
-        if (!response.ok) throw new Error('Tally could not open this page.');
+        if (!response.ok) throw Object.assign(new Error('Tally could not open this page.'), {status: response.status});
         const bitmap = await createImageBitmap(await response.blob());
         return {bitmap, light: form.aligned ? lightOf(bitmap) : null};
       })();
@@ -1172,7 +1172,7 @@ const review = (() => {
     foot.hidden = true;
   }
 
-  async function openSheet(id, {focus} = {}) {
+  async function openSheet(id, {focus, fresh} = {}) {
     const target = session;
     const request = ++openRequest;
     target.current = id;
@@ -1225,8 +1225,15 @@ const review = (() => {
         keepCuts(form, found.bitmap);
         draw();
         await showSheet(mine, first);
-      } catch {
+      } catch (error) {
         if (view !== mine) return;
+        // Finishing a batch deletes its scans, and this sheet was fetched before that. Ask again once:
+        // its answers can still be changed without the picture.
+        if (error.status === 404 && !fresh) {
+          target.forms.delete(id);
+          openSheet(id, {focus, fresh: true});
+          return;
+        }
         view.failed = true;
         renderNotices();
         renderFoot();
