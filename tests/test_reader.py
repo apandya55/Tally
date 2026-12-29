@@ -7,9 +7,10 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import fitz
 import numpy as np
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from backend import extraction
 from eval import confidence
@@ -17,6 +18,7 @@ from eval.alignment import align_to_template
 from eval.handwriting import ALLOWED, other_readings, same_answer
 from eval.identify import identify
 from eval.pipeline import AppleVisionEngine, Prediction
+from tools.synth.templates import TEMPLATES
 
 SAMPLES = Path(__file__).resolve().parents[1] / "samples"
 FORMS = ["pantry_intake", "event_signin", "survey_8q"]
@@ -40,6 +42,21 @@ def test_a_turned_page_is_recognized_and_lined_up_upright(template_id, turned):
     assert identify(page, FORMS) == template_id
     aligned = align_to_template(page, template_id)
     assert aligned.ok and (aligned.rotation + turned) % 360 == 0
+
+
+@pytest.mark.parametrize("name, template_id", [("volunteer_signin", "event_signin"), ("client_intake", "pantry_intake")])
+def test_the_printable_pilot_forms_are_recognized_once_filled(name, template_id):
+    with fitz.open(SAMPLES / "demo_forms" / f"{name}.pdf") as document:
+        printed = document[0].get_pixmap(dpi=200, alpha=False)
+    page = Image.frombytes("RGB", (printed.width, printed.height), printed.samples)
+    draw = ImageDraw.Draw(page)
+    font = ImageFont.truetype(str(SAMPLES.parent / "tools/synth/fonts/Caveat-wght.ttf"), 64)
+    for field in TEMPLATES[template_id].fields:
+        x, y, _, height = field.bbox_frac
+        if field.field_type != "checkbox":
+            draw.text((x * page.width + 10, (y + height) * page.height - 66), "Dana 0214", font=font, fill=(20, 30, 90))
+    for copy in (page, page.resize((850, 1100)), page.rotate(180), page.rotate(90, expand=True)):
+        assert identify(copy, FORMS) == template_id
 
 
 def test_other_paper_matches_no_form():
