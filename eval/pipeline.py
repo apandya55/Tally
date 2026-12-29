@@ -16,6 +16,7 @@ import select
 import shlex
 import subprocess
 import threading
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -145,6 +146,9 @@ class AppleVisionEngine(OCREngine):
     # macOS loads its text models on the first request, which can take half a minute.
     # Giving up on that would silently drop a real answer.
     first_timeout = 180.0
+    # On a busy Mac, Vision can fail to load. That process then fails on every picture,
+    # so it is replaced, but not straight away: loading again takes a while too.
+    retry_after = 20.0
     min_height = 120  # Vision misses small writing; enlarge short crops first.
 
     def __init__(self, command: list[str] | None = None):
@@ -153,11 +157,13 @@ class AppleVisionEngine(OCREngine):
         # Threads share this pipe while extracting batches. Without the lock,
         # one form can get another form's text, which would be bad.
         self._lock = threading.Lock()
+        self._retry_at = 0.0
         self._start()
 
     def _start(self):
         self.process = None
         self._answered = False
+        self._errors = 0
         if self.command:
             try:
                 self.process = subprocess.Popen(
@@ -191,8 +197,18 @@ class AppleVisionEngine(OCREngine):
         line = self.process.stdout.readline()
         if not line:
             raise RuntimeError("Vision helper stopped")
-        self._answered = True
-        return json.loads(line)
+        row = json.loads(line)
+        if "text" in row or "words" in row:
+            self._answered = True
+            self._errors = 0
+            return row
+        # The helper answers {} when Vision gave an error. One odd picture can do that.
+        self._errors += 1
+        if not self._answered or self._errors >= 3:
+            self._retry_at = time.monotonic() + self.retry_after
+            logger.warning("Apple Vision stopped reading. Tally will start it again in %.0f seconds.", self.retry_after)
+            raise RuntimeError("Vision cannot read in this process")
+        return row
 
     def predict(self, image: Image.Image, field_type: str = "free_text", candidates: bool = False) -> Prediction:
         if not self.command:
@@ -204,7 +220,7 @@ class AppleVisionEngine(OCREngine):
         if candidates:
             payload = json.dumps({**json.loads(payload), "candidates": True})
         with self._lock:
-            if not self.available:
+            if not self.available and time.monotonic() >= self._retry_at:
                 self._start()
             if not self.available:
                 return Prediction(self.name, available=False, note="Apple Vision helper could not start.")
@@ -225,7 +241,7 @@ class AppleVisionEngine(OCREngine):
             return []
         payload = json.dumps({**json.loads(_image_payload(page, "printed")), "words": True})
         with self._lock:
-            if not self.available:
+            if not self.available and time.monotonic() >= self._retry_at:
                 self._start()
             if not self.available:
                 return []
