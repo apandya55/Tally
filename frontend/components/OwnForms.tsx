@@ -8,11 +8,7 @@ type Stage = 'blank' | 'found' | 'filled';
 
 const stages: [Stage, string][] = [['blank', 'Blank form'], ['found', 'Fields Tally found'], ['filled', 'Filled copy, read']];
 
-/** Column letters start at C, because A and B hold the form number and its source. */
-const letter = (index: number) => {
-  const n = index + 2;
-  return (n < 26 ? '' : String.fromCharCode(64 + Math.floor(n / 26))) + String.fromCharCode(65 + (n % 26));
-};
+const SHOWN = 8;
 const percent = (value: number) => `${(value * 100).toFixed(2)}%`;
 
 export function OwnForms() {
@@ -21,7 +17,7 @@ export function OwnForms() {
   const [hot, setHot] = useState(-1);
   const front = OWN_FORMS[order[0]];
   const stage = wanted === 'filled' && !front.read ? 'found' : wanted;
-  const visible = front.fields.slice(0, 15);
+  const visible = front.fields.slice(0, SHOWN);
 
   const bring = (index: number) => { setOrder([index, ...order.filter(item => item !== index)]); setHot(-1); };
 
@@ -69,15 +65,14 @@ export function OwnForms() {
         <ol>
           {visible.map(([label, type], n) => <li key={`${label}-${n}`} className={hot === n && stage !== 'blank' ? 'hot' : undefined}
             onMouseEnter={() => setHot(n)} onMouseLeave={() => setHot(-1)}>
-            <span className="mono-label" aria-hidden="true">{letter(n)}</span>
             <span>{stage === 'blank' ? '' : label}</span>
             <span className={stage === 'filled' ? 'read' : 'kind'}>{stage === 'blank' ? '' : stage === 'found' ? FIELD_TYPES[type] : front.read?.[n]}</span>
           </li>)}
         </ol>
         <p className="columns-note">
           {stage === 'blank' ? 'Fields become spreadsheet columns, in the order shown on the page.'
-            : stage === 'filled' ? 'Handwriting from NIST SD19. Tally misread the allergy note and put a capital T in the signature. On a form you add, you accept every answer yourself until you tell Tally to trust its sure ones.'
-              : `${front.fields.length > 15 ? `And ${front.fields.length - 15} more. ` : ''}These four forms were drawn to test field finding. It has not been measured on a collection of real forms.`}
+            : stage === 'filled' ? 'Handwriting from NIST SD19. Tally also misread the allergy note on this one. On a form you add, you accept every answer yourself until you tell Tally to trust its sure ones.'
+              : `${front.fields.length > SHOWN ? `And ${front.fields.length - SHOWN} more. ` : ''}These four forms were drawn to test field finding. It has not been measured on a collection of real forms.`}
         </p>
       </div>
     </div>

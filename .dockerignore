@@ -6,6 +6,7 @@
 uploads
 tmp
 temp
+desktop
 frontend/node_modules
 frontend/.next
 frontend/out

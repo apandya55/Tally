@@ -29,7 +29,7 @@ cd ..
 ./dev.sh
 ```
 
-Open [http://localhost:8000/app](http://localhost:8000/app). When no batches exist yet, **Practice with sample forms** opens automatically with **2-minute quick test (1 pantry form)** pre-selected so you can test extraction, review, and export without real client data. Later runs only need `./dev.sh`. Use `PORT=8010 ./dev.sh` if port 8000 is busy.
+Open [http://localhost:8000/app](http://localhost:8000/app). When no batches exist yet, **Practice with sample forms** is open. Choose **Try it** beside **2-minute quick test (1 pantry form)** to go through reading, review, and export without real client data. Later runs only need `./dev.sh`. Use `PORT=8010 ./dev.sh` if port 8000 is busy.
 
 On macOS, `dev.sh` compiles the Apple Vision helper when the Xcode command line tools are installed. Tesseract is an optional fallback (`brew install tesseract` or `sudo apt-get install tesseract-ocr`). With Docker, run `docker compose up --build` and open `http://127.0.0.1:8000/app`.
 
@@ -77,6 +77,7 @@ npx vercel --prod
 | `backend/` | FastAPI server, uploads, encryption, and CSV/Excel export |
 | `eval/` | Page alignment, field detection, ONNX handwriting model, and confidence model |
 | `frontend/` | Next.js static site, browser demo, and workspace scripts (`public/app.js`, `public/review.js`, `public/layouts.js`) |
+| `desktop/` | Early Electron window around the same pages, run from source ([plan](docs/PLATFORMS.md)) |
 | `samples/` | Built-in practice batches including the 1-form quick test |
 | `tests/` | Automated pytest suite for exports, messy inputs, and end-to-end flows |
 | `docs/` | Architecture, benchmarks, custom layouts, privacy, export format, and pilot kit |

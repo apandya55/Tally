@@ -7,7 +7,7 @@
       "title": "2-minute quick test (1 pantry form)",
       "template": "pantry_intake",
       "form_count": 1,
-      "story": "One card to read, check and download. Real handwriting from the public NIST collection, made-up answers.",
+      "story": "One card to read, check and download.",
       "image_files": [
         "quick_test_pantry.png"
       ]
@@ -17,7 +17,7 @@
       "title": "Pantry intake, 3 households",
       "template": "pantry_intake",
       "form_count": 3,
-      "story": "Three households fill in the same card: one clean scan, one phone photo and one faint copy. Real handwriting, made-up answers.",
+      "story": "Three households fill in the same card: one clean scan, one phone photo and one faint copy.",
       "image_files": [
         "practice_pantry_intake_scan.png",
         "practice_pantry_intake_photo.png",
@@ -29,7 +29,7 @@
       "title": "Event sign-in, 3 sheets",
       "template": "event_signin",
       "form_count": 3,
-      "story": "Three sheets with four people each. The spreadsheet gets one line per person. Real handwriting, made-up answers.",
+      "story": "Three sheets with four people each. The spreadsheet gets one line per person.",
       "image_files": [
         "practice_event_signin_scan.png",
         "practice_event_signin_photo.png",
@@ -41,7 +41,7 @@
       "title": "Household survey, 3 responses",
       "template": "survey_8q",
       "form_count": 3,
-      "story": "Three short surveys with tick boxes, short answers and distances. Real handwriting, made-up answers.",
+      "story": "Three short surveys with tick boxes, short answers and distances.",
       "image_files": [
         "practice_survey_8q_scan.png",
         "practice_survey_8q_photo.png",

@@ -103,7 +103,7 @@ export function InstallGuide() {
         <div className="install-pilot">
           <h3>No IT team? Free 15-minute setup</h3>
           <p>Tally runs offline on your laptop with no account. For local nonprofits and community groups, I can install it with you on a short call and run one real stack of forms together.</p>
-          <a className="control control-primary small" href={PILOT_CONTACT_URL}>Request a free 15-min setup</a>
+          <a className="control control-outline small" href={PILOT_CONTACT_URL}>Request a free 15-min setup</a>
           <p>Or write to <a href={`mailto:${PILOT_EMAIL}`}>{PILOT_EMAIL}</a>.</p>
         </div>
       </div>

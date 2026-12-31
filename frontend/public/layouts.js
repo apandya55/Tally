@@ -91,7 +91,7 @@
 
   function setBusy(busy, label) {
     editor.busy = busy;
-    setSampleButtonLabel($('#add-layout'), label || 'Add a layout');
+    setButtonLabel($('#add-layout'), label || 'Add a layout');
     $('#add-layout').disabled = busy || !state.backendReady;
     $('#waiting-add').disabled = busy;
     $('#waiting-add').textContent = label || 'Add a blank copy';
@@ -492,7 +492,7 @@
     const button = $('#layout-save');
     editor.busy = true;
     button.disabled = true;
-    setSampleButtonLabel(button, 'Saving…');
+    setButtonLabel(button, 'Saving…');
     try {
       let saved;
       if (editor.id) {
@@ -514,7 +514,7 @@
     } finally {
       editor.busy = false;
       button.disabled = false;
-      setSampleButtonLabel(button, 'Save layout');
+      setButtonLabel(button, 'Save layout');
       renderLayoutList();
     }
     return undefined;

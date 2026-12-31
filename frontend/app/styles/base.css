@@ -170,7 +170,7 @@ kbd { border: 1px solid currentColor; border-radius: 3px; padding: 1px 6px; font
   font-weight: 500;
 }
 .text-button:hover { color: var(--pen); }
-.layout-delete, .batch-delete { color: var(--red); }
+.layout-delete, .sheet-delete { color: var(--red); }
 
 /* Form controls are lines, no boxes. */
 input[type='text'], input[type='password'], input[type='number'], select, .value-input {
@@ -206,7 +206,6 @@ label { font-size: 14px; font-weight: 500; }
   min-height: 71px;
   margin-inline: auto;
 }
-.header-brand { display: flex; align-items: center; gap: 10px; }
 .brand {
   display: inline-flex;
   align-items: center;
@@ -235,8 +234,11 @@ label { font-size: 14px; font-weight: 500; }
 .nav-link:hover { color: var(--ink); text-decoration: underline; }
 .nav-link[aria-current='page'] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
 .header-status { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.header-workspace[aria-current='page'] { border-color: var(--pen); background: var(--pen-wash); }
-.version-badge { color: var(--pencil); font-size: 13px; }
+
+/* The app's own header: quieter, so the work starts higher. */
+.workspace-topbar { border-bottom-color: var(--rule); }
+.workspace-topbar .topbar-inner { min-height: 56px; }
+.workspace-topbar .nav-link { padding-right: 0; }
 
 .site-footer { margin-top: 96px; }
 .footer-inner {

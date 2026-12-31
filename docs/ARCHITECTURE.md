@@ -40,6 +40,7 @@ flowchart LR
 | `eval/detect.py` | Suggests answer boxes on a blank form |
 | `eval/models/` | ONNX weights (25 MB), the fitted confidence model, and blank pages for the built-in layouts |
 | `research/handwriting/` | Data extraction, training, calibration, benchmarks |
+| `desktop/` | Electron window that starts the service and shows the same pages. See [PLATFORMS.md](PLATFORMS.md). |
 | `frontend/` | Static Next.js pages served by FastAPI. The workspace is `public/app.js`, and the review screen is `public/review.js`. |
 
 ## Decisions

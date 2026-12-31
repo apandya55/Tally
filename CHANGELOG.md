@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A calmer workspace. New scans and your layouts are on the left, and the batches to check are on the right. Practice forms start with one click and fold away once you have a batch.
+- The review screen gives the website's menu bar back to the sheet, and a batch with one sheet no longer shows sheet arrows or a count.
+- Export options sit right under the download buttons.
+- A shorter home page that says each thing once, and a help page with the review keys in a table.
+- An early desktop window for developers, in `desktop/`. [docs/PLATFORMS.md](docs/PLATFORMS.md) has the plan for desktop and in-browser versions.
+
 ## 0.6.0
 
 - A new review screen. You check a whole sheet at once, with what Tally read under each line of handwriting. A **?** marks the answers it isn't sure of. Enter accepts one and moves to the next, typing replaces it, and one save approves the rest of the sheet.

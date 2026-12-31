@@ -3,15 +3,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Download,
-  FilePlus2,
-  Files,
   Plus,
   Undo2,
   Upload,
 } from 'lucide-react';
-import { SiteHeader } from '../../components/SiteHeader';
+import { ReviewKeys } from '../../components/ReviewKeys';
+import { WorkspaceHeader } from '../../components/SiteHeader';
 import { Button } from '../../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { pageMetadata } from '../../lib/site';
@@ -24,126 +22,91 @@ const builtInLayouts = [
   ['survey_8q', '8-question survey'],
 ];
 
-const reviewKeys: [keys: string[], does: string][] = [
-  [['Enter'], 'Accept this answer and go to the next one to check'],
-  [['Shift', 'Enter'], 'Accept the rest of this line'],
-  [['↓'], 'Try the next suggestion. ↑ goes back'],
-  [['Tab'], 'Go to the next box. Add Shift to go back'],
-  [['Space'], 'Check or uncheck a checkbox'],
-  [['Esc'], 'Put back what Tally read'],
-  [['Alt', '1'], 'Pick a suggestion, 1 to 3'],
-  [['Alt', 'Shift', 'I'], 'Can’t read it'],
-  [['Alt', 'Shift', 'S'], 'Same on every sheet'],
-  [['Alt', 'Shift', 'N'], 'Next answer to check'],
-  [['Alt', 'Shift', 'U'], 'Undo'],
-  [['Alt', 'Shift', 'P'], 'Previous sheet'],
-];
-
 export default function Page() {
   return (
     <>
-      <SiteHeader />
+      <WorkspaceHeader />
       <main id="main" className="app-main" tabIndex={-1}>
         <p className="sr-only" id="view-announcement" role="status" aria-live="polite" />
         <section id="work-view" className="view" aria-labelledby="work-title">
           <header className="workspace-intro">
-            <h1 id="work-title" className="display-title" tabIndex={-1}>Review handwritten forms</h1>
-            <p className="lede">Add your scans, check what Tally read, and download a spreadsheet.</p>
+            <h1 id="work-title" tabIndex={-1}>Workspace</h1>
+            <div className="setup-status">
+              <p id="local-readiness" className="readiness" role="status">Checking local setup…</p>
+              <a id="demo-link" href="/demo" hidden>Try the browser demo</a>
+              <a id="setup-help" href="/help#setup" hidden>Local setup instructions</a>
+              <button id="retry-setup" type="button" className="text-button" hidden>Retry connection</button>
+            </div>
           </header>
-          <div className="setup-status">
-            <p id="local-readiness" className="readiness" role="status">Checking local setup…</p>
-            <a id="demo-link" href="/demo" hidden>Try the browser demo</a>
-            <a id="setup-help" href="/help#setup" hidden>Local setup instructions</a>
-            <Button id="retry-setup" type="button" variant="outline" hidden>Retry connection</Button>
-          </div>
           <noscript><p className="form-error">Enable JavaScript to upload and review forms. Start Tally with ./dev.sh and open http://localhost:8000.</p></noscript>
 
           <div className="workspace-grid">
-            <Card className="upload-panel" id="upload-panel">
-              <CardHeader className="panel-head">
-                <CardTitle id="upload-title" tabIndex={-1}>New batch</CardTitle>
-                <p>Tally starts reading as soon as you add them, and works out which form each one is.</p>
-              </CardHeader>
-              <CardContent className="upload-content">
-                <label className="dropzone" id="dropzone" htmlFor="file-input">
-                  <Input id="file-input" name="files" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif" multiple disabled aria-labelledby="file-input-label" aria-describedby="file-input-help upload-error" />
-                  <span className="upload-mark"><Upload aria-hidden="true" /></span>
-                  <span><strong id="file-input-label" role="status">Choose scans or photos</strong><span id="file-input-help">or drop or paste them anywhere on this page</span></span>
-                </label>
-                <p className="form-error" id="upload-error" role="alert" />
-                <div id="waiting-files" className="waiting-files" hidden>
-                  <h3 id="waiting-message" tabIndex={-1}>Tally doesn’t know this form.</h3>
-                  <p id="waiting-names" className="field-help" />
-                  <div className="field-row">
-                    <Label htmlFor="waiting-template">Which form is it?</Label>
-                    <select id="waiting-template" />
-                  </div>
-                  <div className="waiting-actions">
-                    <Button id="read-waiting" type="button"><span data-button-label>Read files</span></Button>
-                    <Button id="waiting-add" type="button" variant="outline">Add a blank copy</Button>
-                    <button id="waiting-clear" type="button" className="text-button">Clear</button>
-                  </div>
-                  <p className="field-help">Not in the list? Add a blank copy of the form once. Your scans stay here while you do.</p>
+            <section className="upload-panel" id="upload-panel" aria-label="Add scans">
+              <label className="dropzone" id="dropzone" htmlFor="file-input">
+                <Input id="file-input" name="files" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif" multiple disabled aria-labelledby="file-input-label" aria-describedby="file-input-help upload-facts upload-error" />
+                <span className="upload-mark"><Upload aria-hidden="true" /></span>
+                <span><strong id="file-input-label" role="status">Choose scans or photos</strong><span id="file-input-help">or drop or paste them anywhere on this page</span></span>
+              </label>
+              <p className="form-error" id="upload-error" role="alert" />
+              <div id="waiting-files" className="waiting-files" hidden>
+                <h3 id="waiting-message" tabIndex={-1}>Tally doesn’t know this form.</h3>
+                <p id="waiting-names" className="field-help" />
+                <div className="field-row">
+                  <Label htmlFor="waiting-template">Which form is it?</Label>
+                  <select id="waiting-template" />
                 </div>
-                <p className="field-help upload-facts">PDF, JPG, PNG, WebP or HEIC, 15 MB max. Tally deletes the scans after review.</p>
-                <details className="upload-options">
-                  <summary>Choose the form or name the batch</summary>
-                  <div className="upload-fields">
-                    <div className="field-row">
-                      <Label htmlFor="template">Form</Label>
-                      <select id="template" name="template_id" defaultValue="auto">
-                        <option value="auto">Work it out for me</option>
-                        {builtInLayouts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                      </select>
-                    </div>
-                    <div className="field-row">
-                      <Label htmlFor="batch-name">Batch name</Label>
-                      <Input id="batch-name" name="batch_name" type="text" maxLength={120} placeholder="e.g. November intake" autoComplete="off" />
-                    </div>
+                <div className="waiting-actions">
+                  <Button id="read-waiting" type="button"><span data-button-label>Read files</span></Button>
+                  <Button id="waiting-add" type="button" variant="outline">Add a blank copy</Button>
+                  <button id="waiting-clear" type="button" className="text-button">Clear</button>
+                </div>
+                <p className="field-help">Not in the list? Add a blank copy of the form once. Your scans stay here while you do.</p>
+              </div>
+              <p className="field-help upload-facts" id="upload-facts">15 MB max each. <a href="/privacy">Tally deletes the scans after review</a>.</p>
+              <details className="upload-options">
+                <summary>Choose the form or name the batch</summary>
+                <div className="upload-fields">
+                  <div className="field-row">
+                    <Label htmlFor="template">Form</Label>
+                    <select id="template" name="template_id" defaultValue="auto">
+                      <option value="auto">Work it out for me</option>
+                      {builtInLayouts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
                   </div>
-                </details>
-              </CardContent>
-            </Card>
+                  <div className="field-row">
+                    <Label htmlFor="batch-name">Batch name</Label>
+                    <Input id="batch-name" name="batch_name" type="text" maxLength={120} placeholder="e.g. November intake" autoComplete="off" />
+                  </div>
+                </div>
+              </details>
+            </section>
 
             <section className="batch-panel" aria-labelledby="batch-title">
-              <div className="section-heading">
-                <h2 id="batch-title" tabIndex={-1}>Batches</h2>
-                <span id="batch-count" className="batch-count" />
-              </div>
+              <h2 id="batch-title" tabIndex={-1}>Batches</h2>
               <div id="batch-list" className="batch-list" aria-busy="true">
                 <p className="empty-state">Loading batches…</p>
-                <div className="empty-state batch-empty" id="empty-batches" hidden>
-                  <span className="batch-empty-icon"><Files aria-hidden="true" /></span>
-                  <div><strong>No batches yet</strong><p>Add scans, or try the sample forms below.</p></div>
-                </div>
+                <p className="empty-state" id="empty-batches" hidden>Your batches will be listed here. To see how it works first, try a practice form.</p>
               </div>
-              <p className="storage-note">Batches stay on this computer. <a href="/privacy">See retention and deletion limits</a>.</p>
+              <details className="workspace-samples">
+                <summary>Practice with sample forms</summary>
+                <ul id="sample-list" className="sample-list">
+                  <li className="field-help" role="status">Loading sample forms…</li>
+                </ul>
+                <p className="field-help">Real handwriting, made-up answers. Practice batches disappear when you stop Tally.</p>
+              </details>
+            </section>
+
+            <section className="layout-panel" aria-labelledby="layouts-title">
+              <div className="layout-panel-head">
+                <h2 id="layouts-title" tabIndex={-1}>Your layouts</h2>
+                <button id="add-layout" type="button" className="text-button" disabled><Plus aria-hidden="true" /><span data-button-label>Add a layout</span></button>
+                <input id="layout-file" type="file" hidden accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif,application/json,.json" />
+              </div>
+              <p className="form-error" id="layout-add-error" role="alert" />
+              <ul id="layout-list" className="layout-list" aria-label="Your layouts" />
+              <p className="field-help">To read a form of your own, add a blank copy of it once.</p>
             </section>
           </div>
-
-          <section className="layout-panel" aria-labelledby="layouts-title">
-            <div className="layout-panel-head">
-              <div>
-                <h2 id="layouts-title" tabIndex={-1}>Your layouts</h2>
-                <p>Add a blank copy of any one-page form. Tally suggests the fields, and you check them once.</p>
-              </div>
-              <Button id="add-layout" type="button" variant="outline" disabled><FilePlus2 aria-hidden="true" /><span data-button-label>Add a layout</span></Button>
-              <input id="layout-file" type="file" hidden accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif,application/json,.json" />
-            </div>
-            <p className="form-error" id="layout-add-error" role="alert" />
-            <ul id="layout-list" className="layout-list" aria-label="Your layouts" />
-          </section>
-
-          <details className="workspace-samples">
-            <summary>Practice with sample forms</summary>
-            <div id="sample-picker-list" className="sample-picker-list" role="radiogroup" aria-label="Sample batches">
-              <p className="field-help" role="status">Loading sample forms…</p>
-            </div>
-            <Button id="use-sample" type="button" variant="outline" aria-describedby="sample-storage local-readiness">
-              <span data-button-label>Run selected sample</span>
-            </Button>
-            <p className="sample-storage" id="sample-storage">Sample forms use made-up answers. Sample batches disappear when you stop Tally.</p>
-          </details>
         </section>
 
         <section id="layout-view" className="view" aria-labelledby="layout-view-title" hidden>
@@ -207,7 +170,7 @@ export default function Page() {
                 <ol id="sheet-list" className="sheet-list" aria-label="Sheets in this batch" />
                 <div className="menu-foot">
                   <p>Your scans: <span id="retention-label">Delete after review</span></p>
-                  <button id="delete-sheet" type="button" className="text-button batch-delete" hidden>Delete this sheet</button>
+                  <button id="delete-sheet" type="button" className="text-button sheet-delete" hidden>Delete this sheet</button>
                 </div>
               </div>
             </details>
@@ -222,14 +185,9 @@ export default function Page() {
               <Button variant="outline" id="export-csv" type="button" disabled aria-describedby="export-status">Download CSV</Button>
               <Button variant="outline" id="copy-rows" type="button" disabled aria-describedby="export-status">Copy rows</Button>
               <Button variant="outline" id="next-batch" type="button" hidden><span data-button-label>Check the next form</span></Button>
+              <button id="more-scans" type="button" className="text-button">Read more scans</button>
             </div>
             <p id="export-status" role="status" />
-            <button id="more-scans" type="button" className="text-button">Read more scans</button>
-            <div className="batch-summary">
-              <p id="batch-summary" />
-              <button id="copy-summary" type="button" className="text-button" aria-describedby="summary-help">Copy summary</button>
-            </div>
-            <p className="field-help" id="summary-help">The summary has counts and time only, never names or answers.</p>
             <fieldset className="export-options">
               <legend>What goes in the file</legend>
               <label className="export-clean" id="export-people-option" hidden>
@@ -245,6 +203,10 @@ export default function Page() {
                 <span>Sheet number and how each answer was checked</span>
               </label>
             </fieldset>
+            <div className="batch-summary">
+              <p id="batch-summary" />
+              <button id="copy-summary" type="button" className="text-button">Copy summary</button>
+            </div>
           </section>
 
           <footer id="review-foot" className="review-foot" hidden>
@@ -253,11 +215,7 @@ export default function Page() {
             <details id="key-help" className="bar-menu key-help">
               <summary>All keys</summary>
               <div className="menu-panel">
-                <dl>
-                  {reviewKeys.map(([keys, does]) => <div key={does}>
-                    <dt>{keys.map(key => <kbd key={key}>{key}</kbd>)}</dt><dd>{does}</dd>
-                  </div>)}
-                </dl>
+                <ReviewKeys />
                 <p>On a Mac, Alt is the Option key.</p>
               </div>
             </details>

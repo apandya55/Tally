@@ -24,7 +24,6 @@ const state = {
   returnToBatch: null,
   openingBatch: 0,
   samples: [],
-  selectedSampleId: null,
   backendReady: false,
   layouts: [],
 };
@@ -92,7 +91,7 @@ async function api(path, options = {}) {
   const response = await localFetch(path, {...options, headers: withAuthHeaders(options.headers)}, path === '/api/health' ? 8000 : 120000);
   const contentType = response.headers.get('content-type') || '';
   if (path === '/api/health' && (response.status === 404 || !contentType.includes('application/json'))) {
-    const error = new Error('This hosted preview has no local Python backend. Start ./dev.sh and open http://localhost:8000/app.');
+    const error = new Error('This is a preview of the workspace. To read your own forms, run Tally on your computer.');
     error.isStaticPreview = true;
     throw error;
   }
@@ -182,7 +181,7 @@ function goToWorkspaceView(name) {
 
 function syncActionStates() {
   const busy = state.sampling || state.uploading;
-  $('#use-sample').disabled = busy || !state.samples.length;
+  for (const button of $$('[data-sample]')) button.disabled = busy;
   $('#file-input').disabled = busy || !state.backendReady;
   $('#dropzone').classList.toggle('busy', busy);
   $('#dropzone').classList.toggle('off', !state.backendReady);
@@ -208,10 +207,8 @@ function renderWaitingFiles(message = '', unknown = false) {
   $('#read-waiting [data-button-label]').textContent = `Read ${countLabel(names.length, 'file')}`;
 }
 
-function setSampleButtonLabel(button, label) {
-  const text = button?.querySelector('[data-button-label]');
-  if (text) text.textContent = label;
-  else if (button) button.textContent = label;
+function setButtonLabel(button, label) {
+  button.querySelector('[data-button-label]').textContent = label;
 }
 
 async function loadHealth() {
@@ -258,107 +255,88 @@ async function loadHealth() {
       readiness.classList.add('warning');
     }
     setup.hidden = false;
-    retry.hidden = false;
+    retry.hidden = Boolean(error.isStaticPreview); // nothing here could start answering
     return false;
   }
 }
 
-async function useSampleForm() {
-  if (state.sampling || state.uploading) return;
-  const selected = state.samples.find(sample => sample.id === state.selectedSampleId) || state.samples[0];
-  if (!selected) {
-    $('#local-readiness').textContent = 'No sample batches are available. Check the local app and retry.';
-    $('#local-readiness').classList.add('warning');
-    return;
-  }
+async function useSampleForm(button) {
+  const sample = state.samples.find(item => item.id === button.dataset.sample);
+  if (!sample || state.sampling || state.uploading) return;
   state.sampling = true;
   syncActionStates();
-  setSampleButtonLabel($('#use-sample'), 'Loading sample…');
+  button.textContent = 'Opening…';
   try {
-    const files = await Promise.all(selected.pages.map(async page => {
+    const files = await Promise.all(sample.pages.map(async page => {
       const response = await localFetch(page.download_url, {cache: 'no-store'}, 15000);
       if (!response.ok) throw new Error('Tally could not load the fabricated sample. Reload the workspace and try again.');
       const blob = await response.blob();
       return new File([blob], page.name, {type: blob.type || 'image/png'});
     }));
-    await submitBatch({files, template: selected.template_id, name: selected.title, retention: 'no_retention', sample: true});
+    await submitBatch({files, template: sample.template_id, name: sample.title, retention: 'no_retention', sample: true});
   } catch (error) {
     $('#local-readiness').textContent = error.message;
     $('#local-readiness').classList.add('warning');
   } finally {
     state.sampling = false;
-    setSampleButtonLabel($('#use-sample'), 'Run selected sample');
+    button.textContent = 'Try it';
     syncActionStates();
   }
 }
 
-function renderSamplePicker() {
-  const list = $('#sample-picker-list');
-  if (!list) return;
-  list.replaceChildren();
-  state.samples.forEach((sample, index) => {
-    const label = document.createElement('label');
-    label.className = 'sample-option';
-    const input = document.createElement('input');
-    input.type = 'radio';
-    input.name = 'sample-batch';
-    input.value = sample.id;
-    input.checked = sample.id === state.selectedSampleId || (!state.selectedSampleId && index === 0);
-    input.addEventListener('change', () => {
-      state.selectedSampleId = input.value;
-      setSampleButtonLabel($('#use-sample'), 'Run selected sample');
-    });
-    const copy = document.createElement('span');
-    copy.className = 'sample-option-copy';
-    const title = document.createElement('strong');
-    title.textContent = sample.title;
-    const story = document.createElement('span');
-    story.textContent = `${sample.story} ${countLabel(sample.total_forms, 'form')}.`;
-    copy.append(title, story);
-    label.append(input, copy);
-    list.append(label);
-  });
-  state.selectedSampleId ||= state.samples[0]?.id || null;
+function renderSamples() {
+  $('#sample-list').replaceChildren(...state.samples.map(sample => {
+    const item = document.createElement('li');
+    const copy = document.createElement('div');
+    copy.append(
+      Object.assign(document.createElement('strong'), {textContent: sample.title}),
+      Object.assign(document.createElement('p'), {textContent: sample.story}),
+    );
+    const button = Object.assign(document.createElement('button'), {type: 'button', className: 'control control-outline small', textContent: 'Try it'});
+    button.dataset.sample = sample.id;
+    button.setAttribute('aria-label', `Try it: ${sample.title}`);
+    item.append(copy, button);
+    return item;
+  }));
 }
 
 async function loadSamples() {
-  const list = $('#sample-picker-list');
-  if (!list) return;
+  const list = $('#sample-list');
   try {
     const response = await api('/api/samples');
     state.samples = Array.isArray(response) ? response : response.batches || [];
-    renderSamplePicker();
+    renderSamples();
   } catch (error) {
-    list.replaceChildren();
-    const message = document.createElement('p');
-    message.className = 'field-help warning';
+    const message = document.createElement('li');
+    message.className = 'field-help';
     message.textContent = error.message;
-    list.append(message);
+    list.replaceChildren(message);
   } finally {
     syncActionStates();
   }
 }
 
 const emptyBatches = $('#empty-batches');
+// lucide trash-2, the same set the pages use
+const TRASH = '<svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg>';
 
 async function loadBatches() {
   clearTimeout(state.batchListTimer);
   const list = $('#batch-list');
   try {
     const batches = await api('/api/batches');
-    $('#batch-count').textContent = countLabel(batches.length, 'batch', 'batches');
     if (!batches.length) {
       emptyBatches.hidden = false;
       list.replaceChildren(emptyBatches);
-      const samplesDetails = $('.workspace-samples');
-      if (samplesDetails && state.samples.length) samplesDetails.open = true;
+      if (state.samples.length) $('.workspace-samples').open = true;
       return;
     }
+    // Real work takes over from the practice forms the first time there is some.
+    if (list.contains(emptyBatches)) $('.workspace-samples').open = false;
     list.replaceChildren(...batches.map(batch => {
       const layout = layoutTitle(batch.template_id);
       const label = batch.name || layout;
       const busy = batch.status === 'processing';
-      const retention = batch.retention === 'no_retention' ? 'Memory only' : humanRetention(batch.retention);
       const article = document.createElement('article');
       article.className = 'batch-item';
       const details = document.createElement('div');
@@ -372,7 +350,12 @@ async function loadBatches() {
       const meta = document.createElement('div');
       meta.className = 'batch-meta';
       const metaText = document.createElement('span');
-      metaText.textContent = `${countLabel(batch.total_forms, 'form')} · ${layout} · ${retention}`;
+      // Only what is out of the ordinary: a layout the name hides, or scans kept another way.
+      const facts = [countLabel(batch.total_forms, 'sheet')];
+      if (label !== layout) facts.push(layout);
+      if (batch.retention === 'no_retention') facts.push('gone when Tally stops');
+      else if (batch.retention !== 'delete_after_review') facts.push(humanRetention(batch.retention));
+      metaText.textContent = facts.join(', ');
       const time = document.createElement('time');
       time.dateTime = String(batch.created_at || '');
       const parsed = new Date(batch.created_at);
@@ -392,7 +375,8 @@ async function loadBatches() {
       deleteButton.dataset.delete = batch.id;
       deleteButton.type = 'button';
       deleteButton.setAttribute('aria-label', `Delete batch: ${label}`);
-      deleteButton.textContent = 'Delete batch';
+      deleteButton.title = 'Delete batch';
+      deleteButton.innerHTML = TRASH;
       article.append(deleteButton);
       return article;
     }));
@@ -400,7 +384,6 @@ async function loadBatches() {
       state.batchListTimer = window.setTimeout(loadBatches, 1200);
     }
   } catch (error) {
-    $('#batch-count').textContent = '';
     const message = document.createElement('p');
     message.className = 'empty-state';
     message.textContent = error.message;
@@ -542,7 +525,7 @@ function showExport(batch, blocked) {
 $('#copy-summary').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(`Tally batch summary: ${$('#batch-summary').textContent}`);
-    toast('Summary copied');
+    toast('Summary copied. It has counts and time, never answers.');
   } catch {
     toast('Copying is blocked in this browser. Select the summary text instead.');
   }
@@ -695,7 +678,10 @@ $('#retry-setup').addEventListener('click', async () => {
     else loadBatches();
   }
 });
-$('#use-sample').addEventListener('click', useSampleForm);
+$('#sample-list').addEventListener('click', event => {
+  const button = event.target.closest('[data-sample]');
+  if (button) useSampleForm(button);
+});
 
 // Scans can be dropped anywhere on the workspace.
 let dragDepth = 0;
@@ -740,7 +726,6 @@ async function submitBatch({files = state.files, template = $('#template').value
   const label = $('#file-input-label');
   const idle = label.textContent;
   if (!sample) label.textContent = `Opening ${countLabel(files.length, 'file')}…`;
-  setSampleButtonLabel($('#use-sample'), 'Reading…');
   const errorStatus = $(sample ? '#local-readiness' : '#upload-error');
   if (!note) errorStatus.textContent = '';
   const data = new FormData();
@@ -771,7 +756,6 @@ async function submitBatch({files = state.files, template = $('#template').value
   } finally {
     state.uploading = false;
     label.textContent = idle;
-    setSampleButtonLabel($('#use-sample'), 'Run selected sample');
     syncActionStates();
   }
 }
@@ -814,9 +798,9 @@ async function initializeWorkspace() {
   if (initialBatchId && ready) openBatch(initialBatchId);
   else if (ready) loadBatches();
   else {
-    $('#sample-picker-list').textContent = 'Practice forms need Tally running on your computer. Try the browser demo to see a review without installing anything.';
+    $('.workspace-samples').hidden = true;
     $('#batch-list').setAttribute('aria-busy', 'false');
-    $('#batch-list').innerHTML = '<p class="empty-state">Start ./dev.sh on your computer to upload and review batches.</p>';
+    $('#batch-list').innerHTML = '<p class="empty-state">Batches are kept on the computer that runs Tally. The browser demo shows a review without installing anything.</p>';
   }
 }
 const scripts = Promise.all(['/layouts.js', '/review.js'].map(src => new Promise((resolve, reject) => {

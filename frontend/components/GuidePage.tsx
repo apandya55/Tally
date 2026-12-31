@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SiteFooter } from './MarketingSite';
 import { SiteHeader } from './SiteHeader';
 import { Button } from './ui/button';
 
@@ -38,6 +39,7 @@ export function GuidePage({ title, intro, sections, next }: {
           </div>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

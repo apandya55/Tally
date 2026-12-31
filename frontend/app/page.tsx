@@ -3,7 +3,7 @@ import { HowItWorks } from '../components/HowItWorks';
 import { InstallGuide } from '../components/InstallGuide';
 import { MarketingSite } from '../components/MarketingSite';
 import { OwnForms } from '../components/OwnForms';
-import { BENCHMARK_URL, PILOT_CONTACT_URL } from '../lib/site';
+import { BENCHMARK_URL } from '../lib/site';
 
 /** Tally vs two other engines on 2,000 number crops. The intervals resample writers. */
 const bars: [name: string, value: number, low: number, high: number, lead?: boolean][] = [
@@ -11,15 +11,12 @@ const bars: [name: string, value: number, low: number, high: number, lead?: bool
 ];
 
 const faqs = [
-  ['Where is my data processed?', 'Your forms never leave your computer. Built-in handwriting recognition runs offline with no account, cloud upload, or analytics. If you configure a separate OCR command, check where it sends data.'],
+  ['Where is my data processed?', 'On your computer. There is no account, cloud upload, or analytics. Tally deletes the scans when you finish checking them, and keeps the answers until you delete the batch. If you configure a separate OCR command, check where it sends data.'],
   ['Can we use it with client information?', 'Check your own privacy rules first, especially for health records. Start with a blank form and made-up names. When you use real forms, run Tally on a computer your organization already trusts with them.'],
   ['Do we still need to keep the paper?', 'Yes. Keep originals for as long as your funder or food bank requires. Tally replaces the retyping, and the paper stays your record.'],
-  ['How accurate is it?', 'Tally read 91.3% of cropped number fields exactly. On simulated scans and photos of whole forms, it read about 88% of number fields and 75% of names and words exactly.'],
-  ['Can I use my own form?', 'Yes. Add a blank PDF or scan of it in the workspace, check the suggested fields, and save. Forms with several pages need one layout per page.'],
-  ['What if the handwriting is hard to read?', 'Correct the value, mark it blank or illegible, or undo your last decision. A person sees every value beside its handwriting before export.'],
-  ['What files and computers are supported?', 'Download Tally for a Mac with an Apple chip, or install it from source on Mac or Linux. There is a Windows download too, but it has not been tested on a real PC yet. It accepts PDF, PNG, JPG, and WebP files up to 15 MB each. On a Mac it also opens iPhone HEIC photos.'],
+  ['What if the handwriting is hard to read?', 'Correct the value, or mark it blank or illegible. A person sees every value beside its handwriting before export.'],
+  ['What files does it take?', 'PDF, PNG, JPG, and WebP files up to 15 MB each. On a Mac it also opens iPhone HEIC photos.'],
   ['Is Tally free?', 'Yes. Tally’s source code is MIT-licensed with no subscription or per-form fee. Local PDF support uses PyMuPDF (AGPL-3.0 unless commercially licensed), and the bundled fonts have their own license notices.'],
-  ['What happens to my scans after review?', 'Tally removes uploaded scans when review is complete. Reviewed values stay in the local workspace until you delete the batch.'],
 ] as const;
 
 /** One square per answer Tally marked sure in the form benchmark, 71 to a line, with the wrong ones last. */
@@ -45,11 +42,11 @@ export default function HomePage() {
         <HowItWorks />
       </section>
 
-      <section className="landing-section" aria-labelledby="reading-title">
+      <section className="landing-section compare-section" aria-labelledby="reading-title">
         <div className="reading-layout">
           <div className="reading-copy">
             <h2 id="reading-title">See a whole form being read</h2>
-            <p className="muted">Compare what a person wrote with what Tally made of it. Dashed boxes mark the answers it wasn’t sure of.</p>
+            <p className="muted">Drag across the form. Dashed boxes mark the answers Tally wasn’t sure of, so it asks you.</p>
           </div>
           <CompareSheet />
         </div>
@@ -75,10 +72,6 @@ export default function HomePage() {
               </div>)}
             </div>
             <p className="results-note">Handwriting comes from NIST. Brackets show the 95% interval when resampling writers. On 50 event sign-in sheets, Tally took ~30% less time than typing. <a href={BENCHMARK_URL}>Read the benchmark</a></p>
-            <dl className="results-facts">
-              <dt>94%</dt><dd>of number errors on 500 simulated pages were in the least-trusted third</dd>
-              <dt>6.6</dt><dd>estimated review actions per simulated form when you accept whole lines, out of 15 answers</dd>
-            </dl>
           </div>
           <div className="results-dots">
             <svg viewBox={`0 0 425 ${fullLines * 6 + 5}`} role="img" aria-label={`${sureAnswers.toLocaleString('en-US')} squares, ${sureWrong} of them red, for the answers Tally marked sure that were wrong`}>
@@ -96,10 +89,7 @@ export default function HomePage() {
       <InstallGuide />
 
       <section id="faq" className="landing-section" aria-labelledby="faq-title">
-        <div className="faq-head">
-          <h2 id="faq-title">Questions</h2>
-          <a href={PILOT_CONTACT_URL}>Request a free 15-min setup</a>
-        </div>
+        <h2 id="faq-title">Questions</h2>
         <dl className="qa">
           {faqs.map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}
         </dl>

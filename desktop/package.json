@@ -1,0 +1,13 @@
+{
+  "name": "tally-desktop",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Tally in its own window. Runs the same local service and pages as the browser version.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.3"
+  }
+}

@@ -1,4 +1,5 @@
 import { GuidePage } from '../../components/GuidePage';
+import { ReviewKeys } from '../../components/ReviewKeys';
 import { LOCAL_SETUP_COMMANDS, LOCAL_WORKSPACE_URL, pageMetadata, REPOSITORY_URL } from '../../lib/site';
 
 export const metadata = pageMetadata('/help', 'Help | Tally', 'Set up Tally, review a sample batch, and export forms to a spreadsheet.');
@@ -31,31 +32,37 @@ const sections = [
   {
     id: 'resume', title: 'Resume, undo, and delete',
     content: <>
-      <p>Tally saves each sheet in the background when you choose <strong>Save sheet</strong>. Open a batch from the workspace to pick up at the next unchecked sheet. <strong>Undo</strong> takes back your last answer, or the last sheet you saved.</p>
+      <p>Tally saves each sheet in the background when you choose <strong>Save sheet</strong>. Open a batch from the workspace to pick up at the next unchecked sheet. <strong>Undo</strong> takes back your last answer, or the last sheet you saved. To change an older sheet, open the sheet list at the top right.</p>
       <p>Tally deletes source images when you finish reviewing the batch. Reviewed values stay until you delete the batch. Sample batches disappear when Tally stops. Delete downloaded spreadsheets separately.</p>
     </>,
   },
   {
     id: 'keyboard', title: 'Keyboard controls',
-    content: <ul>
-      <li>Use Tab and Shift+Tab to move between controls. Enter or Space activates a button.</li>
-      <li>The next answer to check starts selected, so typing replaces it. Press Enter to accept it and move on, or Shift+Enter to accept the rest of the line. Esc puts back what Tally read.</li>
-      <li>The down arrow tries the next suggestion, and Alt+1 to Alt+3 pick one. Suggestions include answers you checked on earlier sheets, and they narrow as you type. Alt+Shift+N goes to the next answer to check, Alt+Shift+I marks one you can’t read, Alt+Shift+S repeats an answer on every sheet, Alt+Shift+U undoes, and Alt+Shift+P goes back a sheet. On a Mac, Alt is the Option key.</li>
-      <li>When editing a layout, arrow keys move the focused box, Shift and arrow keys resize it, Delete removes it, and Enter opens its name.</li>
-      <li>Open the sheet list at the top right to go back to a saved sheet and change it.</li>
-    </ul>,
+    content: <>
+      <p>On the review screen, the next answer to check starts selected, so typing replaces it.</p>
+      <ReviewKeys />
+      <p>On a Mac, Alt is the Option key. Suggestions include answers you checked on earlier sheets, and they narrow as you type.</p>
+      <p>When editing a layout, arrow keys move the focused box, Shift and arrow keys resize it, Delete removes it, and Enter opens its name.</p>
+    </>,
   },
   {
     id: 'setup', title: 'Install and run locally',
     content: <>
-      <p>Uploads, OCR, saved batches, and exports require the local Python service.</p>
-      <p>Install Python 3.12+, Node.js 20.9+, and Git on macOS or Linux. The commands below download the <a href={REPOSITORY_URL}>source from GitHub</a>, build the browser files, and start Tally.</p>
+      <p>On a Mac with an Apple chip, <a href="/#install">download Tally</a>, unzip it, and double-click <strong>Start Tally</strong>. The rest of this section is for other computers and for developers.</p>
+      <p>Install Python 3.12+, Node.js 20.9+, and Git on macOS or Linux, then run these lines once. They download the <a href={REPOSITORY_URL}>source from GitHub</a>, build the browser files, and start Tally.</p>
       <pre className="setup-commands" aria-label="Setup commands">{LOCAL_SETUP_COMMANDS.split('\n').map(line => <span className="cmd-line" key={line}>{line}</span>)}</pre>
-      <p>Open <code>{LOCAL_WORKSPACE_URL}</code>. Node is needed to build the browser files; subsequent runs use <code>./dev.sh</code>. Python setup installs dependencies from the package registry. If port 8000 is busy, use <code>PORT=8010 ./dev.sh</code> and open port 8010. With Docker (including Docker Desktop on Windows), run <code>docker compose up --build</code> and open the same address.</p>
-      <p>Tally includes a number recognizer for macOS and Linux. On a Mac, it uses Apple Vision for text if the Xcode command line tools are installed. Without Vision, Tally misread 30% of word fields on simulated pages on a Mac. Linux has no built-in word list to help, so expect more mistakes there.</p>
-      <p>Tesseract is an optional fallback for text. Install it with <code>brew install tesseract</code> on macOS or <code>sudo apt-get install tesseract-ocr</code> on Debian or Ubuntu.</p>
-      <p>If an upload fails, check the inline error. For unreadable scans, delete the failed form and upload a clearer image. After a timeout, check Batches before uploading again.</p>
-      <p>By default, Tally is set up for one computer and one workspace. If the operator sets <code>TALLY_ACCESS_TOKEN</code>, the workspace asks you for that shared token.</p>
+      <p>Open <code>{LOCAL_WORKSPACE_URL}</code>. After the first time, <code>./dev.sh</code> is enough.</p>
+      <details className="guide-more">
+        <summary>Docker, Linux, and other settings</summary>
+        <ul>
+          <li>With Docker, including Docker Desktop on Windows, run <code>docker compose up --build</code> and open the same address.</li>
+          <li>If port 8000 is busy, use <code>PORT=8010 ./dev.sh</code> and open port 8010.</li>
+          <li>On a Mac, Tally uses Apple Vision for text if the Xcode command line tools are installed. Without Vision, Tally misread 30% of word fields on simulated pages on a Mac. Linux has no built-in word list to help, so expect more mistakes there.</li>
+          <li>Tesseract is an optional fallback for text. Install it with <code>brew install tesseract</code> on macOS or <code>sudo apt-get install tesseract-ocr</code> on Debian or Ubuntu.</li>
+          <li>By default, Tally is set up for one computer and one workspace. If the operator sets <code>TALLY_ACCESS_TOKEN</code>, the workspace asks you for that shared token.</li>
+        </ul>
+      </details>
+      <p>If an upload fails, the message under the upload box says why. For unreadable scans, delete the failed form and upload a clearer image. After a timeout, check Batches before uploading again.</p>
     </>,
   },
   {

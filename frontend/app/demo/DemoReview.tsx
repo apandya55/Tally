@@ -87,21 +87,14 @@ export function DemoReview() {
   }
 
   const total = demo.fields.length;
-  const progress = saved ? `${total} answers saved, ${changed} corrected` : left.length ? `${left.length} to check` : 'Ready to save';
   return <section className="demo-review" aria-labelledby="demo-title">
     <header className="demo-review-head">
-      <div>
-        <p>Pantry intake, sheet 1 of 1</p>
-        <h2 id="demo-title" ref={heading} tabIndex={-1}>{saved ? 'Sheet saved' : 'Check this sheet'}</h2>
-      </div>
-      <div className="demo-status">
-        <span role="status">{progress}</span>
-        <TallyMarks done={total - left.length} total={total} />
-      </div>
+      <h1 id="demo-title" ref={heading} tabIndex={-1}>{saved ? 'Sheet saved' : 'Check this pantry form'}</h1>
+      <TallyMarks done={total - left.length} total={total} />
     </header>
 
     {!saved && <>
-      <p className="demo-help">What Tally read is under the handwriting. A <span className="demo-mark">?</span> means it isn’t sure. Press <kbd>Enter</kbd> to accept an answer, or type over it.</p>
+      <p className="demo-help">Under the handwriting is what Tally read, and some of it is wrong. A <span className="demo-mark">?</span> means it isn’t sure. Press <kbd>Enter</kbd> to accept an answer, or type over it.</p>
       <div className="demo-sheet">
         {demo.fields.map(field => {
           const answer = answers[field.id];
@@ -130,14 +123,16 @@ export function DemoReview() {
         })}
       </div>
       <div className="demo-foot">
+        <p role="status">{left.length ? `${left.length} to check` : 'Ready to save'}</p>
         <button className="control control-ghost" type="button" disabled={!history.length} onClick={undo}>Undo</button>
         <button className={`control large ${left.length ? 'control-outline' : 'control-primary'}`} type="button" ref={save} onClick={finish}>
-          {left.length ? `Check ${left.length} more` : 'Save sheet'}
+          {left.length ? 'Next to check' : 'Save sheet'}
         </button>
       </div>
     </>}
 
     {saved && <>
+      <p className="demo-help" role="status">{total} answers saved, {changed} corrected</p>
       <table className="demo-table">
         <thead><tr><th scope="col">Field</th><th scope="col">Answer</th><th scope="col">Result</th></tr></thead>
         <tbody>{demo.fields.map(field => {

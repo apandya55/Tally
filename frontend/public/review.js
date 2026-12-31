@@ -1278,14 +1278,17 @@ const review = (() => {
     const done = states.filter(item => item === 'done').length;
     const place = sheets.findIndex(sheet => sheet.id === view?.form.id) + 1;
     $('#sheet-position').textContent = place ? `Sheet ${numberFormat.format(place)} of ${numberFormat.format(sheets.length)}` : countLabel(sheets.length, 'sheet');
+    // With one sheet there is nowhere to step to, and nothing to count.
+    $('.sheet-steps').hidden = sheets.length < 2;
     const read = states.filter(item => item !== 'reading').length;
     $('#sheet-count').textContent = isReading(session)
       ? `${numberFormat.format(done)} checked, ${numberFormat.format(read)} of ${numberFormat.format(sheets.length)} read`
-      : `${numberFormat.format(done)} of ${numberFormat.format(sheets.length)} checked`;
+      : sheets.length === 1 ? (done ? 'Checked' : 'This sheet')
+        : `${numberFormat.format(done)} of ${numberFormat.format(sheets.length)} checked`;
     $('#previous-sheet').disabled = !view || !sheets.slice(0, place - 1).some((_, index) => !['reading', 'failed'].includes(states[index]));
     $('#next-sheet').disabled = !view || !sheets.slice(place).some((_, index) => !['reading', 'failed'].includes(states[place + index]));
     const marks = $('#review-tally');
-    marks.hidden = sheets.length > 60;
+    marks.hidden = sheets.length < 2 || sheets.length > 60;
     if (!marks.hidden) {
       const groups = [];
       for (let start = 0; start < sheets.length; start += 5) {
@@ -1324,7 +1327,7 @@ const review = (() => {
     const words = !view.form.page_url && !view.drawn ? ['Tally no longer has this scan', 'Save sheet']
       : view.failed ? ['The page didn’t load', 'Save sheet']
         : !view.drawn ? ['Loading the handwriting…', 'Save sheet']
-          : left ? [`${numberFormat.format(left)} to check`, `Check ${numberFormat.format(left)} more`]
+          : left ? [`${numberFormat.format(left)} to check`, 'Next to check']
             : unseenStrip() ? ['Look over the rest of the sheet', 'Show the rest']
               : hasSomethingToSave() ? ['Ready to save', 'Save sheet']
                 : ['Already saved', session.sheets.some(sheet => sheet.id !== view.form.id && sheetState(session, sheet) !== 'done') ? 'Next sheet' : 'Finish'];
